@@ -33,9 +33,7 @@ services:
     region: singapore
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
-    # Free services do not support preDeployCommand or Shell access.
-    # Apply migrations and initialize the fictional demo on first startup.
-    dockerCommand: 'sh -c "alembic upgrade head && python -m estara.demo ensure && uvicorn estara.entrypoints.api:app --host 0.0.0.0 --port ${PORT:-8000} --no-proxy-headers"'
+    # Startup is defined in the Dockerfile CMD to avoid Render command parsing issues.
     healthCheckPath: /health
     envVars:
       - fromGroup: estara-demo-free-settings

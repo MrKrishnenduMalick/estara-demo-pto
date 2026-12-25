@@ -259,6 +259,17 @@ async def status(ws: Any) -> dict[str, Any]:
 
 async def run(what: str) -> None:
     try:
+        if what == "ensure":
+            url = guard()
+            with psycopg.connect(url) as c:
+                count = c.execute("select count(*) from workspaces").fetchone()[0]
+            if count == 0:
+                ws = await reset()
+                print("The demo was initialized:", ", ".join(f"{v} {k}" for k, v in (await status(ws)).items()))
+                print("Demo accounts use DEMO_PASSWORD.")
+            else:
+                print("The demo database is already initialized; leaving its data unchanged.")
+            return
         if what == "reset":
             ws = await reset()
             print("The demo is ready:", ", ".join(f"{v} {k}" for k, v in (await status(ws)).items()))
@@ -280,6 +291,6 @@ async def run(what: str) -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2 or sys.argv[1] not in ("reset", "call", "check"):
-        raise SystemExit("Usage: python -m estara.demo reset | call | check")
+    if len(sys.argv) != 2 or sys.argv[1] not in ("ensure", "reset", "call", "check"):
+        raise SystemExit("Usage: python -m estara.demo ensure | reset | call | check")
     asyncio.run(run(sys.argv[1]))

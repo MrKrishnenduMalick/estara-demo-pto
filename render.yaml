@@ -1,9 +1,6 @@
-# NO-CARD BILEKSA DEMO.
-# Use this Blueprint for a free Render preview. It deliberately deploys only
-# the dashboard and API: no paid voice service and no background worker.
-# The demo uses scripted/simulated calls; it is NOT a live phone-agent deployment.
-# Free web services sleep after 15 minutes idle and share the workspace's
-# monthly free instance-hour allowance. They are for demos, not production.
+# Free ESTARA demo: dashboard, API and a dedicated browser/phone voice runtime.
+# Free services sleep after 15 minutes idle and share the workspace's monthly
+# free instance-hour allowance. This is for a controlled demo, not production.
 envVarGroups:
   - name: estara-demo-free-settings
     envVars:
@@ -56,13 +53,38 @@ services:
       - key: PUBLIC_API_URL
         value: "https://estara-demo-free-api.onrender.com"
       - key: PUBLIC_VOICE_URL
-        value: "https://estara-demo-free-api.onrender.com"
+        value: "https://estara-demo-free-voice.onrender.com"
       - key: PUBLIC_WEB_URL
         value: "https://estara-demo-free-web.onrender.com"
       - key: CORS_ORIGINS
         value: "https://estara-demo-free-web.onrender.com"
       - key: PLATFORM_ADMIN_EMAILS
         sync: false
+  - type: web
+    name: estara-demo-free-voice
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    dockerCommand: python -m estara.entrypoints.voice
+    healthCheckPath: /health
+    envVars:
+      - fromGroup: estara-demo-free-settings
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: PUBLIC_API_URL
+        value: "https://estara-demo-free-api.onrender.com"
+      - key: PUBLIC_VOICE_URL
+        value: "https://estara-demo-free-voice.onrender.com"
+      - key: PUBLIC_WEB_URL
+        value: "https://estara-demo-free-web.onrender.com"
   - type: web
     name: estara-demo-free-web
     runtime: node
@@ -83,6 +105,6 @@ services:
       - key: NEXT_PUBLIC_API_URL
         value: "https://estara-demo-free-api.onrender.com"
       - key: NEXT_PUBLIC_VOICE_URL
-        value: "https://estara-demo-free-api.onrender.com"
+        value: "https://estara-demo-free-voice.onrender.com"
       - key: NEXT_PUBLIC_WEB_URL
         value: "https://estara-demo-free-web.onrender.com"

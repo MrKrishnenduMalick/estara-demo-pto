@@ -11,5 +11,6 @@ COPY estara ./estara
 COPY samples ./samples
 RUN useradd --create-home app && mkdir -p /app/data && chown app /app/data
 USER app
-# The same image runs three services; render.yaml sets the command for each.
-CMD ["sh", "-c", "uvicorn estara.entrypoints.api:app --host 0.0.0.0 --port ${PORT:-8000} --no-proxy-headers"]
+# Run migrations, initialize the demo, then start the API. Keep this in the image
+# so Render does not need to parse a compound Docker Command override.
+CMD ["sh", "-c", "alembic upgrade head && python -m estara.demo ensure && exec uvicorn estara.entrypoints.api:app --host 0.0.0.0 --port ${PORT:-8000} --no-proxy-headers"]

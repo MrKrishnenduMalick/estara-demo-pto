@@ -15,7 +15,7 @@ Version 1 answers calls. It does not place them.
 | `backend/migrations/` | Database changes, applied in order |
 | `backend/samples/demo-inventory.csv` | Forty fictional homes, and an example of the import format |
 | `backend/tests/`, `frontend/e2e/` | Automated and browser tests |
-| `render.yaml` | Default no-card demo Blueprint: two Free web services |
+| `render.yaml` | Free demo Blueprint: dashboard, API and dedicated voice service |
 | `deploy/render.production.yaml` | Production: four paid Render services |
 | `deploy/render.demo.yaml` | Four-service paid demo Blueprint |
 | `deploy/` | Demo Blueprint, setup, packaging and key-rotation scripts |
@@ -36,11 +36,11 @@ Create an account, name your workspace and choose its country. Then, in the dash
 
 1. **AI models:** add a Groq, OpenAI or Gemini key.
 2. **Inventory:** import a CSV or add homes.
-3. **Voice agents:** create one and talk to it by text.
-4. **Integrations:** connect Deepgram, Rumik Silk and your telephone company. Enter your Rumik plan's number of simultaneous calls.
-5. **Phone numbers:** give the agent a number.
+3. **Voice agents:** create an agent and test its conversation.
+4. **Integrations:** connect Deepgram and Rumik Silk for live browser conversations. Add a Groq, OpenAI or Gemini model under AI models.
+5. **Phone calls (optional):** connect a telephone provider and assign a number. Browser conversations do not need a phone number.
 
-To deploy the no-card demo, use Render's **New > Blueprint** and connect this repository. Render reads the root `render.yaml` by default; it defines only Free web services. Follow [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md) for Supabase setup. The paid four-service production Blueprint is at `deploy/render.production.yaml`.
+To deploy the free demo, use Render's **New > Blueprint** and connect this repository. Render reads the root `render.yaml`; it creates the dashboard, API and a dedicated voice service. Free services sleep when idle, so the first connection may take time to wake. Follow [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md) for Supabase and provider setup. The paid four-service production Blueprint is at `deploy/render.production.yaml`.
 
 To see it filled with fictional data, follow [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md).
 

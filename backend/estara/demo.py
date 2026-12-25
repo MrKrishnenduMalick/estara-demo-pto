@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import csv
+import hashlib
 import os
 import sys
 from collections.abc import Callable
@@ -261,6 +262,23 @@ async def run(what: str) -> None:
     try:
         if what == "ensure":
             url = guard()
+            reset_token = os.environ.get("DEMO_RESET_ON_START", "").strip()
+            if reset_token:
+                # A token is a one-time reset instruction. Persist only its digest so
+                # Render restarts cannot repeatedly erase the demo after it succeeds.
+                digest = hashlib.sha256(reset_token.encode()).hexdigest()
+                with psycopg.connect(url) as c:
+                    c.execute("create table if not exists estara_demo_reset_runs (token_hash text primary key, completed_at timestamptz not null default now())")
+                    done = c.execute("select 1 from estara_demo_reset_runs where token_hash=%s", (digest,)).fetchone()
+                if not done:
+                    ws = await reset()
+                    with psycopg.connect(url) as c:
+                        c.execute("insert into estara_demo_reset_runs (token_hash) values (%s) on conflict do nothing", (digest,))
+                    print("The one-time demo reset completed:", ", ".join(f"{v} {k}" for k, v in (await status(ws)).items()))
+                    print("Demo accounts use DEMO_PASSWORD. Remove DEMO_RESET_ON_START from Render now.")
+                else:
+                    print("This DEMO_RESET_ON_START token has already completed; leaving demo data unchanged.")
+                return
             with psycopg.connect(url) as c:
                 count = c.execute("select count(*) from workspaces").fetchone()[0]
             if count == 0:

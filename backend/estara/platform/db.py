@@ -31,10 +31,27 @@ async def pool() -> AsyncConnectionPool:
     global _pool
     if _pool is None:
         s = settings()
-        _pool = AsyncConnectionPool(s.database_url, min_size=1, max_size=s.db_pool_max, open=False,
-                                    kwargs={"row_factory": dict_row, "prepare_threshold": None},
-                                    check=AsyncConnectionPool.check_connection)
-        await _pool.open()
+        # Pass the URI explicitly as conninfo. Validate it before Psycopg parses it so a
+        # Render value accidentally entered as "DATABASE_URL=postgresql://..." gets
+        # a clear configuration error rather than a confusing pool timeout.
+        if not s.database_url.startswith(("postgresql://", "postgres://")):
+            raise RuntimeError(
+                "Invalid DATABASE_URL: enter only the PostgreSQL connection URI "
+                "(starting with postgresql:// or postgres://). Do not include "
+                "the variable name or DATABASE_URL= prefix."
+            )
+        _pool = AsyncConnectionPool(
+            conninfo=s.database_url,
+            min_size=1,
+            max_size=s.db_pool_max,
+            open=False,
+            timeout=15,
+            kwargs={"row_factory": dict_row, "prepare_threshold": None},
+            check=AsyncConnectionPool.check_connection,
+        )
+        # Wait for the initial connection now. Otherwise the service can report
+        # startup success and fail later on /health with a PoolTimeout.
+        await _pool.open(wait=True)
     return _pool
 
 

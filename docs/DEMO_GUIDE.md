@@ -20,15 +20,18 @@ export DEMO_MODE=true DEMO_PASSWORD='choose twelve or more characters'
 cd backend && ../.venv/bin/python -m estara.demo reset
 ```
 
-**On Render:** deploy `deploy/render.demo.yaml` in BILEKSA's account, open the shell of `estara-demo-api` and run `python -m estara.demo reset`.
+**On Render (free, no card):** create a Blueprint using `deploy/render.demo.free.yaml`. It creates only two Free web services (dashboard and API), runs migrations automatically, and initializes the fictional demo on the API's first startup. Set the Supabase values, database URLs, `APP_DB_PASSWORD`, `DEMO_PASSWORD` (12+ characters), and `PLATFORM_ADMIN_EMAILS` when Render prompts you. The `ensure` step runs on startup but never resets existing demo data. No Render Shell is needed.
+
+**Paid demo:** `deploy/render.demo.yaml` remains the four-service paid option. Do not use it if you do not want to add a payment method.
 
 | Command | What it does |
 | --- | --- |
+| `python -m estara.demo ensure` | Creates the demo only when the database is empty; safe to run at startup |
 | `python -m estara.demo reset` | Deletes the demo workspace and builds it again, in a few seconds |
 | `python -m estara.demo call` | Plays one more simulated call, up to the visit request |
 | `python -m estara.demo check` | Counts what is there |
 
-The reset refuses to run without `DEMO_MODE=true`, or on a database that holds any other workspace.
+The reset refuses to run without `DEMO_MODE=true`, or on a database that holds any other workspace. The free Blueprint uses only Free web services and has no Render worker or live voice service. Free services sleep after 15 minutes without traffic, can take about a minute to wake, and share the workspace's free instance-hour allowance. This is a demo deployment, not production hosting.
 
 ## Showing it
 

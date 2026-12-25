@@ -1,0 +1,38 @@
+@import "tailwindcss";
+@import "@fontsource-variable/hanken-grotesk";
+@import "@fontsource/noto-sans-bengali/400.css";
+@import "@fontsource/noto-sans-devanagari/400.css";
+
+@theme {
+  --font-sans: "Hanken Grotesk Variable", "Noto Sans Bengali", "Noto Sans Devanagari", system-ui, sans-serif;
+  --color-paper: #f5f6f3;
+  --color-card: #ffffff;
+  --color-ink: #17211e;
+  --color-soft: #5a6762;
+  --color-line: #dfe3dd;
+  --color-wash: #edf0ea;
+  --color-pine: #14594b;
+  --color-pine-deep: #0e4338;
+  --color-mint: #dcebe5;
+  --color-ochre: #8a5a00;
+  --color-sand: #fbeecb;
+  --color-brick: #a32f20;
+  --color-rose: #fbe3de;
+  --color-sky: #23548f;
+  --color-haze: #e0eaf6;
+}
+@layer base {
+  body { @apply bg-paper text-ink font-sans text-[15px] antialiased; }
+  h1 { @apply text-[26px] leading-tight font-semibold tracking-tight text-balance; }
+  h2 { @apply text-[17px] font-semibold tracking-tight; }
+  h3 { @apply text-[15px] font-semibold; }
+  button, [role="button"], select, summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--color-pine); outline-offset: 2px; }
+  table { font-variant-numeric: tabular-nums; }
+}
+@layer components {
+  .field { @apply w-full rounded-lg border border-line bg-card px-3 py-2 text-[15px] text-ink placeholder:text-soft/70 focus:border-pine disabled:bg-wash; }
+  .link { @apply text-pine font-medium underline-offset-2 hover:underline; }
+}
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }

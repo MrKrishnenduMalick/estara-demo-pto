@@ -1,0 +1,31 @@
+[project]
+name = "estara-backend"
+version = "1.0.0"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 400
+target-version = "py312"
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "ASYNC", "S", "C4", "SIM", "RUF"]
+ignore = ["S101", "E501", "RUF001", "RUF002", "RUF003", "S608", "B008", "SIM108", "UP037", "RUF012", "SIM105", "SIM102", "S311", "ASYNC109", "ASYNC240", "RUF046", "UP046", "E402"]
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "B", "E702", "E701", "ASYNC", "RUF", "E401", "SIM"]
+"migrations/*" = ["I", "S"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
+markers = ["capacity: measures, does not judge"]
+addopts = "--show-capture=no -q"
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.importlinter]
+root_package = "estara"
+[[tool.importlinter.contracts]]
+name = "The platform, CRM, agent and voice code never import the property module"
+type = "forbidden"
+source_modules = ["estara.platform", "estara.identity", "estara.crm", "estara.llm", "estara.knowledge", "estara.agents", "estara.telephony", "estara.voice"]
+forbidden_modules = ["estara.realestate"]

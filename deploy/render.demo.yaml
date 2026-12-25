@@ -1,0 +1,141 @@
+# The BILEKSA demo: the same four services, in BILEKSA's own Render account with its own Supabase project.
+# Never point this at a client's database. The reset refuses to run where any other workspace exists.
+envVarGroups:
+  - name: estara-demo-settings
+    envVars:
+      - key: ENVIRONMENT
+        value: "production"
+      - key: DEPLOYMENT_MODE
+        value: "dedicated"
+      - key: AUTH_PROVIDER
+        value: "supabase"
+      - key: TRUSTED_PROXY_HOPS
+        value: "1"
+      - key: ALLOW_SIGNUP
+        value: "false"
+      - key: STORAGE_BUCKET
+        value: "estara-demo-private"
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: WEB_PROXY_SECRET
+        generateValue: true
+services:
+  - type: web
+    name: estara-demo-api
+    runtime: docker
+    plan: standard
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    dockerCommand: sh -c "uvicorn estara.entrypoints.api:app --host 0.0.0.0 --port $PORT --no-proxy-headers"
+    healthCheckPath: /health
+    # Runs once per deploy, before traffic moves. A failed migration stops the deploy.
+    preDeployCommand: alembic upgrade head
+    envVars:
+      - fromGroup: estara-demo-settings
+      - key: DATABASE_URL
+        sync: false
+      - key: MASTER_KEYS
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: PUBLIC_API_URL
+        sync: false
+      - key: PUBLIC_VOICE_URL
+        sync: false
+      - key: PUBLIC_WEB_URL
+        sync: false
+      - key: MIGRATION_DATABASE_URL
+        sync: false
+      - key: DEMO_MODE # only here: lets `python -m estara.demo reset` run in this service's shell
+        value: "true"
+      - key: DEMO_PASSWORD
+        sync: false
+      - key: APP_DB_PASSWORD
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: PLATFORM_ADMIN_EMAILS
+        sync: false
+  - type: web
+    name: estara-demo-voice
+    runtime: docker
+    plan: standard
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    dockerCommand: python -m estara.entrypoints.voice
+    healthCheckPath: /health
+    maxShutdownDelaySeconds: 300 # calls in progress finish before a deploy replaces this service
+    envVars:
+      - fromGroup: estara-demo-settings
+      - key: DATABASE_URL
+        sync: false
+      - key: MASTER_KEYS
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: PUBLIC_API_URL
+        sync: false
+      - key: PUBLIC_VOICE_URL
+        sync: false
+      - key: PUBLIC_WEB_URL
+        sync: false
+  - type: worker
+    name: estara-demo-worker
+    runtime: docker
+    plan: standard
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    dockerCommand: python -m estara.entrypoints.worker
+    maxShutdownDelaySeconds: 60
+    envVars:
+      - fromGroup: estara-demo-settings
+      - key: DATABASE_URL
+        sync: false
+      - key: MASTER_KEYS
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: PUBLIC_API_URL
+        sync: false
+      - key: PUBLIC_VOICE_URL
+        sync: false
+      - key: PUBLIC_WEB_URL
+        sync: false
+  - type: web
+    name: estara-demo-web
+    runtime: node
+    plan: starter
+    region: singapore
+    rootDir: frontend
+    buildCommand: npm ci --include=dev && npm run build && cp -r public .next/standalone/ && cp -r .next/static .next/standalone/.next/
+    startCommand: HOSTNAME=0.0.0.0 node .next/standalone/server.js
+    healthCheckPath: /login
+    envVars:
+      - fromGroup: estara-demo-settings
+      - key: NODE_VERSION
+        value: "22"
+      - key: PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD
+        value: "1"
+      - key: API_URL
+        sync: false
+      - key: NEXT_PUBLIC_API_URL
+        sync: false
+      - key: NEXT_PUBLIC_VOICE_URL
+        sync: false
+      - key: NEXT_PUBLIC_WEB_URL
+        sync: false

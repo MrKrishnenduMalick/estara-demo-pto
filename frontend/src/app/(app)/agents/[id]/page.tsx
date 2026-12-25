@@ -1,0 +1,34 @@
+"use client";
+import { use, useState } from "react";
+import { RecordForm, type Field } from "@/components/records";
+import { TryAgent } from "@/components/tryagent";
+import { Badge, Card, Load, Page, Tabs, useToast } from "@/components/ui";
+import { api, useApi, type Row } from "@/lib/api";
+import { when, words } from "@/lib/format";
+import { useSession } from "@/lib/session";
+
+const PACE: Row = { target_minutes: 5, offer_minutes: 11, close_minutes: 14 };
+export default function P({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const { can } = useSession();
+  const [tab, setTab] = useState(can("agents.write") ? "try" : "behave");
+  const q = useApi<Row>(`/r/agents/${id}`), opt = useApi<Row>("/agent-options"), hist = useApi<{ items: Row[] }>(tab === "versions" ? `/r/agent-versions?agent_id=${id}` : null);
+  const toast = useToast();
+  return <Load q={q}>{(a) => <Load q={opt}>{(o) => {
+    const save = async (v: Row) => { await api("PATCH", `/r/agents/${id}`, v); await q.reload(); toast("Saved. New conversations use it straight away."); };
+    // Voice and speech settings are stored together; the form shows them as separate boxes.
+    const flat = { ...a, ...Object.fromEntries(Object.entries(a.voice).map(([k, v]) => [`voice_${k}`, v])), ...Object.fromEntries(Object.entries(a.stt).map(([k, v]) => [`stt_${k}`, v])), ...Object.fromEntries(Object.entries({ ...PACE, ...a.call_policy }).map(([k, v]) => [`pace_${k}`, v])) };
+    const nest = (v: Row) => { const out: Row = {}, voice = { ...a.voice }, stt = { ...a.stt }, pace = { ...PACE, ...a.call_policy }; for (const [k, x] of Object.entries(v)) { if (k.startsWith("pace_")) { pace[k.slice(5)] = x; continue; } const t = k.startsWith("voice_") ? voice : k.startsWith("stt_") ? stt : null; if (!t) { out[k] = x; continue; } const n = k.slice(k.indexOf("_") + 1); if (x == null || x === "") delete t[n]; else t[n] = x; } return save({ ...out, voice, stt, call_policy: pace }); };
+    const allTools: string[] = a.tools.length ? a.tools : o.tools.map((t: Row) => t.name);
+    const behave: Field[] = [{ key: "name", label: "Name", required: true, half: true }, { key: "active", label: "On", type: "bool", required: true, half: true }, { key: "first_message", label: "First words", type: "area", required: true, help: "Said right after the sentence that tells callers they are speaking with an AI assistant (Settings, Calls and consent)." }, { key: "persona", label: "Personality", type: "area", help: "For example: warm, patient, speaks simply." }, { key: "goal", label: "Goal", type: "area" }, { key: "instructions", label: "Instructions from your team", type: "area", help: "Facts written here count as approved, so keep them true. Prices and policies belong in Knowledge." }, { key: "base_language", label: "Starts in", type: "select", options: Object.keys(o.languages).map((k) => [k, o.languages[k].split(/[,:]/)[0]]), required: true }, { key: "languages", label: "May switch to", type: "checks", options: Object.keys(o.languages).map((k) => [k, o.languages[k].split(/[,:]/)[0]]) }];
+    const voice: Field[] = [{ key: "voice_model", label: "Rumik Silk model", help: "Leave empty for muga" }, { key: "voice_voice", label: "Speaker", help: "As named in your Rumik account", half: true }, { key: "voice_temperature", label: "Variation", type: "number", half: true }, { key: "voice_description", label: "How it should sound", type: "area", help: "Some Rumik models take a description, for example: a calm woman from Kolkata." },
+      { key: "stt_language", label: "Deepgram language", help: "Leave empty for multi, which handles Hindi and English in one sentence. Check Bengali with your own callers.", half: true }, { key: "stt_pause", label: "Pause before replying (seconds)", type: "number", help: "0.6 is usual", half: true }, { key: "stt_keyterms", label: "Names to listen for", type: "list", help: "Project and area names Deepgram may mishear" }, { key: "transfer_number", label: "Ring this person on a handover" }, { key: "pace_target_minutes", label: "Aim to finish within (minutes)", type: "number", required: true, half: true, help: "3 to 8. A guide for the agent; it never hurries anyone." }, { key: "pace_offer_minutes", label: "Offer a colleague after (minutes)", type: "number", required: true, half: true, help: "10 or later" }, { key: "pace_close_minutes", label: "Arrange the hand-over at (minutes)", type: "number", required: true, half: true }, { key: "max_minutes", label: "Longest call (minutes)", type: "number", required: true, half: true, help: "15 to 30" }, { key: "recording_enabled", label: "Allow recording", type: "bool", required: true, half: true, help: "Starts only after the customer agrees." }];
+    return <Page title={a.name} lead={<>Version {a.version} {!a.active && <Badge tone="bg-wash text-soft">Off</Badge>}</>}>
+      <Tabs value={tab} onChange={setTab} tabs={[...(can("agents.write") ? [["try", "Try it"] as [string, string]] : []), ["behave", "Behaviour"], ["voice", "Voice and calls"], ["tools", "Actions"], ["versions", "Versions"]]} />
+      {tab === "try" && <TryAgent id={id} />}
+      {tab === "behave" && <Card className="max-w-3xl"><RecordForm key={`b${a.version}`} fields={behave} initial={a} submit="Save" onSave={save} /></Card>}
+      {tab === "voice" && <Card className="max-w-3xl"><RecordForm key={`v${a.version}`} fields={voice} initial={flat} submit="Save" onSave={nest} /></Card>}
+      {tab === "tools" && <Card className="max-w-3xl" title="What this agent may do"><ul className="divide-y divide-line">{o.tools.map((t: Row) => <li key={t.name}><label className="flex gap-3 py-3"><input type="checkbox" className="mt-1 size-4 accent-pine" disabled={!can("agents.write")} checked={allTools.includes(t.name)} onChange={(e) => { const n = e.target.checked ? [...allTools, t.name] : allTools.filter((x) => x !== t.name); if (n.length) void save({ tools: n }).catch((x) => toast(x.message, true)); else toast("Keep at least one action", true); }} /><span><b className="font-semibold">{words(t.name)}</b> {t.kind !== "read" && <span className="text-soft">changes records</span>}<span className="block text-soft">{t.description}</span></span></label></li>)}</ul></Card>}
+      {tab === "versions" && <Card className="max-w-3xl"><Load q={hist}>{(h) => <ul className="divide-y divide-line">{h.items.map((v) => <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 py-3"><span><b className="font-semibold">Version {v.version}</b> <span className="text-soft">{v.actor}, {when(v.created_at)}</span></span>{v.version !== a.version && can("agents.write") && <button className="link" onClick={() => save(v.config).catch((x) => toast(x.message, true))}>Bring this back</button>}</li>)}</ul>}</Load></Card>}
+    </Page>; }}</Load>}</Load>;
+}

@@ -1,0 +1,45 @@
+"use client";
+import { useState } from "react";
+import { CopyText } from "@/components/copy";
+import { RecordForm, Records } from "@/components/records";
+import { Badge, Button, Card, Drawer, Empty, Label, Load, Page, Table, Tabs, useAction } from "@/components/ui";
+import { api, useApi, type Row } from "@/lib/api";
+import { ago, words } from "@/lib/format";
+import { useSession } from "@/lib/session";
+
+const P_LABEL: Row = { "crm.read": "See customers", "crm.write": "Change customers", "crm.all": "See everyone's customers", "crm.delete": "Merge and delete", "meetings.confirm": "Confirm site visits and meetings", "calls.read": "See calls", "calls.manage": "Hear recordings", "knowledge.read": "See knowledge", "knowledge.write": "Add knowledge", "knowledge.verify": "Approve knowledge", "inventory.read": "See inventory", "inventory.write": "Change inventory", "analytics.read": "See reports", "agents.read": "See agents", "agents.write": "Change agents", "team.read": "See the team", export: "Export", "members.manage": "Manage people and roles", "integrations.manage": "Manage integrations", "llm.manage": "Manage AI models", "settings.manage": "Change settings", "audit.read": "See the audit log", "privacy.manage": "Handle data requests", "workspace.close": "Close the workspace" };
+export default function P() {
+  const { can } = useSession();
+  const [tab, setTab] = useState("m");
+  const manage = can("members.manage");
+  return <Page title="Team"><Tabs value={tab} onChange={setTab} tabs={[["m", "People"], ["t", "Teams"], ["r", "Roles"], ["a", "Who gets new leads"]]} />{tab === "m" ? <People manage={manage} /> : tab === "t" ? <Teams manage={manage} /> : tab === "r" ? <Roles manage={manage} />
+    : <><p className="text-soft">The first rule that fits decides. A team shares leads out: the person with the fewest open leads is next.</p><Records r={{ name: "assignment-rules", one: "Rule", many: "Rules", search: false, write: "settings.manage", remove: "settings.manage", empty: "Without rules, new leads have no owner and every agent can see them.", fields: [{ key: "name", label: "Name", required: true }, { key: "position", label: "Order", type: "number", initial: 0 }, { key: "field", label: "When", type: "select", options: [["any", "Any lead"], ["city", "City is"], ["language", "Language is"]], initial: "any", required: true }, { key: "value", label: "Value", when: (v) => v.field !== "any" }, { key: "team_id", label: "Give to a team", type: "ref", from: "teams" }, { key: "membership_id", label: "or to one person", type: "ref", from: "members", show: "full_name", when: (v) => !v.team_id }, { key: "active", label: "On", type: "bool", initial: true, required: true }], columns: [{ key: "position", label: "Order" }, { key: "name", label: "Name" }, { key: "field", label: "When", render: (r) => r.field === "any" ? "Any lead" : `${words(r.field)} is ${r.value}` }, { key: "active", label: "On" }] }} /></>}</Page>;
+}
+function useRoles() { const r = useApi<Row>("/roles"); return { r, list: r.data ? [...Object.keys(r.data.builtin).map((k) => [k, words(k)] as [string, string]), ...r.data.custom.map((c: Row) => [c.key, c.label] as [string, string])] : [] }; }
+function People({ manage }: { manage: boolean }) {
+  const { ws } = useSession();
+  const q = useApi<Row[]>("/members"), inv = useApi<Row[]>(manage ? "/invitations" : null);
+  const { list } = useRoles();
+  const [open, setOpen] = useState(false);
+  const [link, setLink] = useState("");
+  const { busy, run } = useAction();
+  const patch = (id: string, b: Row) => run(async () => { await api("PATCH", `/members/${id}`, b); await q.reload(); }, "Saved");
+  return <><Card title="People" action={manage && <Button kind="main" onClick={() => { setLink(""); setOpen(true); }}>Invite</Button>} flush><Load q={q}>{(d) => <Table head={["Name", "Role", "Last sign-in", ""]}>{d.map((m) => <tr key={m.id}><td className="font-medium">{m.full_name}<span className="block font-normal text-soft">{m.email}</span></td><td>{manage && m.id !== ws.membership_id ? <select className="field w-auto" aria-label={`Role of ${m.full_name}`} disabled={busy} value={m.role} onChange={(e) => patch(m.id, { role: e.target.value })}>{list.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select> : words(m.role)}</td><td>{ago(m.last_login_at)}</td><td className="text-right">{!m.active && <Badge tone="bg-wash text-soft">Removed</Badge>} {manage && m.id !== ws.membership_id && <Button small disabled={busy} onClick={() => patch(m.id, { active: !m.active })}>{m.active ? "Remove access" : "Restore"}</Button>}</td></tr>)}</Table>}</Load></Card>
+    {inv.data?.some((i) => !i.accepted_at) && <Card title="Invited"><ul className="divide-y divide-line">{inv.data.filter((i) => !i.accepted_at).map((i) => <li key={i.id} className="flex justify-between py-2"><span>{i.email}</span><span className="text-soft">{words(i.role)}, {i.expires_at < new Date().toISOString() ? "expired" : `expires ${ago(i.expires_at)}`}</span></li>)}</ul></Card>}
+    {open && <Drawer title="Invite someone" onClose={() => setOpen(false)}>{link ? <div className="space-y-3"><p>Send them this link. It works once, for 7 days, and only for that email address. If email is connected, it has been sent too.</p><CopyText block text={link} /></div> : <RecordForm submit="Create invitation" initial={{ role: "agent" }} fields={[{ key: "email", label: "Email", required: true }, { key: "role", label: "Role", type: "select", options: list, required: true }]} onSave={async (v) => { const r = await api("POST", "/invitations", v); setLink(r.url); await inv.reload(); }} />}</Drawer>}</>;
+}
+function Teams({ manage }: { manage: boolean }) {
+  const q = useApi<Row[]>("/teams"), m = useApi<Row[]>("/members");
+  const [open, setOpen] = useState<Row | null>(null);
+  return <><Card title="Teams" action={manage && <Button kind="main" onClick={() => setOpen({ members: [] })}>Add team</Button>}><Load q={q}>{(d) => d.length ? <ul className="divide-y divide-line">{d.map((t) => <li key={t.id} className="flex justify-between gap-3 py-3"><span><b className="font-semibold">{t.name}</b><span className="block text-soft">{t.members.map((i: string) => m.data?.find((x) => x.id === i)?.full_name).filter(Boolean).join(", ") || "Nobody yet"}</span></span>{manage && <Button small onClick={() => setOpen(t)}>Edit</Button>}</li>)}</ul> : <Empty title="No teams yet">Teams share new leads between their members.</Empty>}</Load></Card>
+    {open && <Drawer title={open.id ? "Edit team" : "Add team"} onClose={() => setOpen(null)}><RecordForm submit="Save team" initial={open} fields={[{ key: "name", label: "Name", required: true }, { key: "members", label: "Members", type: "refs", from: "members", show: "full_name" }]} onSave={async (v) => { await api("POST", "/teams", { id: open.id, name: v.name ?? open.name, members: v.members ?? open.members }); setOpen(null); await q.reload(); }} /></Drawer>}</>;
+}
+function Roles({ manage }: { manage: boolean }) {
+  const { r } = useRoles();
+  const { can } = useSession();
+  const [open, setOpen] = useState<Row | null>(null);
+  const [on, setOn] = useState<string[]>([]);
+  const { busy, run } = useAction();
+  return <Load q={r}>{(d) => <><Card title="Roles" action={manage && <Button kind="main" onClick={() => { setOpen({}); setOn(d.builtin.agent); }}>Add role</Button>}><ul className="divide-y divide-line">{[...Object.entries(d.builtin as Record<string, string[]>).map(([k, p]) => ({ key: k, label: words(k), permissions: p, built: true })), ...d.custom].map((x: Row) => <li key={x.key} className="py-3"><details><summary><b className="font-semibold">{x.label}</b> <span className="text-soft">{x.permissions.length} permissions{x.built && ", built in"}</span>{!x.built && manage && <button className="link ml-3" onClick={(e) => { e.preventDefault(); setOpen(x); setOn(x.permissions); }}>Edit</button>}</summary><p className="mt-2 text-soft">{x.permissions.map((p: string) => P_LABEL[p] ?? p).join(", ")}.</p></details></li>)}</ul></Card>
+    {open && <Drawer title={open.key ? `Edit ${open.label}` : "Add role"} onClose={() => setOpen(null)}><form className="space-y-4" onSubmit={(e) => { e.preventDefault(); const label = String(new FormData(e.currentTarget).get("label")); void run(async () => { await api("POST", "/roles", { key: open.key ?? (label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^[^a-z]+/, "") + "_role").slice(0, 30), label, permissions: on }); setOpen(null); await r.reload(); }, "Role saved"); }}><Label label="Name" required><input className="field" name="label" defaultValue={open.label} required /></Label><fieldset className="space-y-1.5"><legend className="mb-2 text-sm font-medium">May</legend>{d.permissions.map((p: string) => <label key={p} className="flex items-center gap-2"><input type="checkbox" className="size-4 accent-pine" disabled={!can(p)} checked={on.includes(p)} onChange={(e) => setOn(e.target.checked ? [...on, p] : on.filter((x) => x !== p))} />{P_LABEL[p] ?? p}</label>)}</fieldset><Button type="submit" kind="main" disabled={busy}>Save role</Button></form></Drawer>}</>}</Load>;
+}

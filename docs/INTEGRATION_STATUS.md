@@ -12,7 +12,8 @@
 
 | Service | Implemented | Mock-tested | Contract-tested | Live-tested | Not verified |
 | --- | --- | --- | --- | --- | --- |
-| Pipecat 1.15.0 | yes | yes: whole calls over real sockets | runs here itself | runs here itself | |
+| Pipecat 1.15.0 | yes | yes: whole calls over real sockets | runs here itself | runs here itself | | 
+| Browser microphone and speaker | yes: `getUserMedia`, AudioWorklet, single-use WebSocket stream and `RawAudio` serializer | yes: browser-call pipeline test with provider stand-ins | protocol tested in the whole-call test | no | Real browser, microphone permissions, network quality and actual provider credentials |
 | Deepgram | yes | yes: words, turn ends, interruption | yes | no | Accuracy with your callers, above all Bengali |
 | Rumik Silk | yes | yes: session, speech, cancel, refusal | yes | no | Voice quality, real delay, **your plan's true call limit** |
 | Groq, OpenAI, Gemini | yes | yes: streaming, tools, limits, outages, failover | yes | no | Quality of answers with the model you choose |

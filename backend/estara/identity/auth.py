@@ -66,9 +66,17 @@ async def verify(token: str) -> dict[str, Any]:
                 raise Problem(401, "This email belongs to a different account")
     u["mfa"] = claims.get("aal") == "aal2" or s.auth_provider == "local"
     admins = {e.strip().lower() for e in s.platform_admin_emails.split(",") if e.strip()}
-    # Being on the administrators' list counts only for somebody who has proved the address is theirs.
-    proved = s.auth_provider == "local" or bool((claims.get("user_metadata") or {}).get("email_verified"))
-    u["is_platform_admin"] = u["is_platform_admin"] or (proved and u["email"] in admins)
+    # Supabase user_metadata is user-editable; only the Auth user record is trusted
+    # to establish email confirmation for an allowlisted platform administrator.
+    proved = s.auth_provider == "local"
+    if s.auth_provider == "supabase" and u["email"].strip().lower() in admins:
+        auth_user = await _supabase("GET", "user", token)
+        proved = (
+            str(auth_user.get("id") or "") == str(claims["sub"])
+            and str(auth_user.get("email") or "").strip().lower() == u["email"].strip().lower()
+            and bool(auth_user.get("email_confirmed_at"))
+        )
+    u["is_platform_admin"] = u["is_platform_admin"] or (proved and u["email"].strip().lower() in admins)
     return u
 
 

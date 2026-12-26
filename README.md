@@ -15,7 +15,7 @@ Version 1 answers calls. It does not place them.
 | `backend/migrations/` | Database changes, applied in order |
 | `backend/samples/demo-inventory.csv` | Forty fictional homes, and an example of the import format |
 | `backend/tests/`, `frontend/e2e/` | Automated and browser tests |
-| `render.yaml` | Free demo Blueprint: dashboard, API and dedicated voice service |
+| `render.yaml` | Production Blueprint: dashboard, API, voice and worker |
 | `deploy/render.production.yaml` | Production: four paid Render services |
 | `deploy/render.demo.yaml` | Four-service paid demo Blueprint |
 | `deploy/` | Demo Blueprint, setup, packaging and key-rotation scripts |
@@ -48,7 +48,7 @@ Create an account, name your workspace and choose its country. Then, in the dash
 4. **Integrations:** connect Deepgram and Rumik Silk for live browser conversations. Add a Groq, OpenAI or Gemini model under AI models.
 5. **Phone calls (optional):** connect a telephone provider and assign a number. Browser conversations do not need a phone number.
 
-To deploy the free demo, use Render's **New > Blueprint** and connect this repository. Render reads the root `render.yaml`; it creates the dashboard, API and a dedicated voice service. Free services sleep when idle, so the first connection may take time to wake. Follow [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md) for Supabase and provider setup. The paid four-service production Blueprint is at `deploy/render.production.yaml`.
+To deploy a production installation, use Render's **New > Blueprint** and connect this repository. Render reads the root `render.yaml`; it creates the dashboard, API, dedicated voice service and worker on paid plans. For the BILEKSA demo Blueprint, use `deploy/render.demo.yaml`. Follow [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md) for Supabase and provider setup.
 
 To see it filled with fictional data, follow [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md).
 

@@ -45,6 +45,8 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: backend/requirements*.txt
+      - name: Install OCR engine for scanned-document tests
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng
       - name: Install backend and test dependencies
         run: |
           python -m pip install --upgrade pip

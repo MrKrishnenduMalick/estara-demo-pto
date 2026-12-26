@@ -53,8 +53,13 @@ class Settings(BaseSettings):
                 raise ValueError("AUTH_PROVIDER=supabase is required in production")
             if self.auth_provider == "supabase" and not self.supabase_url:
                 raise ValueError("SUPABASE_URL is required when AUTH_PROVIDER=supabase")
-            if self.public_api_url.startswith("http://"):
-                raise ValueError("PUBLIC_API_URL must be https in production")
+            for name in ("public_api_url", "public_voice_url", "public_web_url"):
+                value = getattr(self, name).strip()
+                if not value.startswith("https://"):
+                    raise ValueError(f"{name.upper()} must be https in production")
+            origins = self.origins
+            if not origins or any(not origin.startswith("https://") for origin in origins):
+                raise ValueError("CORS_ORIGINS must contain only explicit https origins in production")
         else:
             for f in ("master_keys", "session_secret"):
                 if not getattr(self, f).get_secret_value():

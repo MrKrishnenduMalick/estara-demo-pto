@@ -23,6 +23,7 @@
 | VoBiz | yes | yes: answer, audio, hold, status, transfer | answer, audio, status, transfer | no | **The hold message.** No published VoBiz page for `<Wait>` and `<Redirect>` was found, so it follows the Plivo format VoBiz resembles. Also transfer on a real line |
 | Twilio, Plivo, Telnyx, Vonage, custom gateway | yes | audio both ways | yes: signatures, transfer, hold, hang up | no | Hold message and transfer on a real line |
 | Exotel | yes | yes: a call through its fixed address | yes | no | Callers wait in silence, because Exotel has no hold step |
+| Dograh HTTP API bridge | yes: tenant-bound bearer auth, buyer capture, inventory search, visit lookup/request | tests authored; not executed in this environment | yes: endpoint and credential format checked against Dograh HTTP API docs | no | Dograh tools must be created/attached in the Dograh instance; end-to-end calls and timeout behavior |
 | WhatsApp Cloud API | yes | yes: templates, replies, STOP, delivery reports | yes | no | Meta's approval of your templates |
 | Email (SMTP) | yes | yes: send, refusal, unsubscribe | yes | no | |
 | SMS (Twilio, US and Australia) | yes | yes: send, country check, STOP | yes | no | Sender registration in each country |
@@ -44,3 +45,8 @@
 | WhatsApp messages | Meta: business verification and each template |
 | SMS | Carrier registration in the US; sender registration in Australia |
 | Phone numbers | The telephone company, with the client's papers |
+
+
+## Dograh ↔ ESTARA
+
+See [DOGRAH_ESTARA_INTEGRATION.md](DOGRAH_ESTARA_INTEGRATION.md) for the four HTTP tools, request fields, workflow prompts and deployment checklist. The API bridge is committed. The local Dograh workflow has not been configured from this repository, and the backend test suite has not yet been executed against a live PostgreSQL test database. Do not treat the integration as production-ready until the tenant-boundary and buyer-to-visit tests pass and a real test call completes.

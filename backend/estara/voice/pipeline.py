@@ -211,7 +211,7 @@ def deepgram(call: "LiveCall", key: dict[str, Any], cfg: dict[str, Any], c: dict
 
 def rumik(key: dict[str, Any], cfg: dict[str, Any], v: dict[str, Any]) -> FrameProcessor:
     return RumikTTSService(api_key=key["api_key"], gateway_url=cfg.get("gateway_url") or "https://silk-api.rumik.ai", full_response_aggregation=False,
-                           settings=RumikTTSService.Settings(model=v.get("model") or cfg.get("model") or "muga", **{k: v[k] for k in ("voice", "description", "f0_up_key", "temperature") if v.get(k) is not None}))
+                           settings=RumikTTSService.Settings(model=v.get("model") or cfg.get("model") or "mulberry", **{k: v[k] for k in ("voice", "description", "f0_up_key", "temperature") if v.get(k) is not None}))
 
 
 # Another speech provider is another entry here. Nothing falls back to a different voice on its own.

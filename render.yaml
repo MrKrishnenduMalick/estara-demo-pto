@@ -1,8 +1,8 @@
-# Free ESTARA demo: dashboard, API and a dedicated browser/phone voice runtime.
-# Free services sleep after 15 minutes idle and share the workspace's monthly
-# free instance-hour allowance. This is for a controlled demo, not production.
+# ESTARA in production for one client: exactly four services (web, api, voice, worker) on the client's own Render account.
+# In Render: New > Blueprint. Values marked `sync: false` are asked for once and never stored in this file.
+# Free plans sleep, which would miss calls, so every service here is on a paid plan.
 envVarGroups:
-  - name: estara-demo-free-settings
+  - name: estara-settings
     envVars:
       - key: ENVIRONMENT
         value: "production"
@@ -14,64 +14,67 @@ envVarGroups:
         value: "1"
       - key: ALLOW_SIGNUP
         value: "false"
+      - key: REQUIRE_MFA_FOR_ADMINS # change to "true" once the administrators have set up two-step sign-in
+        value: "false"
       - key: STORAGE_BUCKET
-        value: "estara-demo-private"
+        value: "estara-private"
       - key: SESSION_SECRET
         generateValue: true
       - key: WEB_PROXY_SECRET
         generateValue: true
-      - key: MASTER_KEYS
-        generateValue: true
 services:
   - type: web
-    name: estara-demo-free-api
+    name: estara-api
     runtime: docker
-    plan: free
+    plan: standard
     region: singapore
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
-    # Startup is defined in the Dockerfile CMD to avoid Render command parsing issues.
+    dockerCommand: sh -c "uvicorn estara.entrypoints.api:app --host 0.0.0.0 --port $PORT --no-proxy-headers"
     healthCheckPath: /health
+    # Runs once per deploy, before traffic moves. A failed migration stops the deploy.
+    preDeployCommand: alembic upgrade head
     envVars:
-      - fromGroup: estara-demo-free-settings
+      - fromGroup: estara-settings
       - key: DATABASE_URL
+        sync: false
+      - key: MASTER_KEYS
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: PUBLIC_API_URL
+        sync: false
+      - key: PUBLIC_VOICE_URL
+        sync: false
+      - key: PUBLIC_WEB_URL
         sync: false
       - key: MIGRATION_DATABASE_URL
         sync: false
       - key: APP_DB_PASSWORD
         sync: false
-      - key: SUPABASE_URL
-        sync: false
-      - key: SUPABASE_ANON_KEY
-        sync: false
-      - key: SUPABASE_SERVICE_KEY
-        sync: false
-      - key: DEMO_MODE
-        value: "true"
-      - key: DEMO_PASSWORD
-        sync: false
-      - key: PUBLIC_API_URL
-        value: "https://estara-demo-free-api.onrender.com"
-      - key: PUBLIC_VOICE_URL
-        value: "https://estara-demo-free-voice.onrender.com"
-      - key: PUBLIC_WEB_URL
-        value: "https://estara-demo-free-web.onrender.com"
       - key: CORS_ORIGINS
-        value: "https://estara-demo-free-web.onrender.com"
+        sync: false
       - key: PLATFORM_ADMIN_EMAILS
         sync: false
   - type: web
-    name: estara-demo-free-voice
+    name: estara-voice
     runtime: docker
-    plan: free
+    plan: standard
     region: singapore
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
     dockerCommand: python -m estara.entrypoints.voice
     healthCheckPath: /health
+    maxShutdownDelaySeconds: 300 # calls in progress finish before a deploy replaces this service
     envVars:
-      - fromGroup: estara-demo-free-settings
+      - fromGroup: estara-settings
       - key: DATABASE_URL
+        sync: false
+      - key: MASTER_KEYS
         sync: false
       - key: SUPABASE_URL
         sync: false
@@ -80,31 +83,58 @@ services:
       - key: SUPABASE_SERVICE_KEY
         sync: false
       - key: PUBLIC_API_URL
-        value: "https://estara-demo-free-api.onrender.com"
+        sync: false
       - key: PUBLIC_VOICE_URL
-        value: "https://estara-demo-free-voice.onrender.com"
+        sync: false
       - key: PUBLIC_WEB_URL
-        value: "https://estara-demo-free-web.onrender.com"
+        sync: false
+  - type: worker
+    name: estara-worker
+    runtime: docker
+    plan: standard
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    dockerCommand: python -m estara.entrypoints.worker
+    maxShutdownDelaySeconds: 60
+    envVars:
+      - fromGroup: estara-settings
+      - key: DATABASE_URL
+        sync: false
+      - key: MASTER_KEYS
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: PUBLIC_API_URL
+        sync: false
+      - key: PUBLIC_VOICE_URL
+        sync: false
+      - key: PUBLIC_WEB_URL
+        sync: false
   - type: web
-    name: estara-demo-free-web
+    name: estara-web
     runtime: node
-    plan: free
+    plan: starter
     region: singapore
     rootDir: frontend
     buildCommand: npm ci --include=dev && npm run build && cp -r public .next/standalone/ && cp -r .next/static .next/standalone/.next/
     startCommand: HOSTNAME=0.0.0.0 node .next/standalone/server.js
     healthCheckPath: /login
     envVars:
-      - fromGroup: estara-demo-free-settings
+      - fromGroup: estara-settings
       - key: NODE_VERSION
         value: "22"
       - key: PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD
         value: "1"
       - key: API_URL
-        value: "https://estara-demo-free-api.onrender.com"
+        sync: false
       - key: NEXT_PUBLIC_API_URL
-        value: "https://estara-demo-free-api.onrender.com"
+        sync: false
       - key: NEXT_PUBLIC_VOICE_URL
-        value: "https://estara-demo-free-voice.onrender.com"
+        sync: false
       - key: NEXT_PUBLIC_WEB_URL
-        value: "https://estara-demo-free-web.onrender.com"
+        sync: false

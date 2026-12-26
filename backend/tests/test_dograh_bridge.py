@@ -60,16 +60,21 @@ async def test_dograh_bridge_buyer_to_site_visit(workspace, monkeypatch):
     assert found["matches"]
     assert found["matches"][0]["id"] == "A1"
 
+    # Capacity one exposes retries after the first request consumes the slot.
+    await o.patch("/v1/workspace", {"settings": {"visit_hours": {"capacity": 1}}})
     times = await o.post("/v1/integrations/dograh/visit-times", {
         "lead_id": created["lead_id"], "property_code": "A1"
     }, headers=headers)
     assert times["times"]
-    requested = await o.post("/v1/integrations/dograh/site-visit-requests", {
+    payload = {
         "lead_id": created["lead_id"], "property_code": "A1",
         "starts_at": times["times"][0]["starts_at"]
-    }, headers=headers)
+    }
+    requested = await o.post("/v1/integrations/dograh/site-visit-requests", payload, headers=headers)
+    retried = await o.post("/v1/integrations/dograh/site-visit-requests", payload, headers=headers)
     assert requested["requested"] is True
     assert requested["status"] == "waiting_for_team_confirmation"
+    assert retried["meeting_id"] == requested["meeting_id"]
 
 
 async def test_dograh_bridge_cannot_access_another_workspace(workspace, monkeypatch):

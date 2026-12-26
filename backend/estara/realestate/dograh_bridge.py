@@ -210,7 +210,7 @@ async def request_site_visit(b: VisitRequestIn, authorization: str | None = Head
         raise Problem(422, "starts_at must include a timezone offset")
     async with tx(wid) as t:
         lead = await _lead(t, b.lead_id)
-        unit = await realestate.unit(t, b.property_code)
+        unit = await _unit(t, b.property_code)
         meeting = await realestate.request_visit(t, "dograh", lead["contact_id"], lead["id"], unit["id"], b.starts_at)
         await crm.activity(t, lead["contact_id"], "visit.requested", f"Site visit requested for {unit['title']}", actor="dograh", lead_id=lead["id"], meeting_id=str(meeting["id"]))
         return {"requested": True, "meeting_id": str(meeting["id"]), "property": unit["title"], "starts_at": meeting["starts_at"].isoformat(), "status": "waiting_for_team_confirmation", "message": "The request is recorded. The team must confirm it."}

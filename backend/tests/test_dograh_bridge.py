@@ -38,7 +38,6 @@ def test_dograh_bridge_requires_bearer_token():
 
 
 async def test_dograh_bridge_buyer_to_site_visit(workspace, monkeypatch):
-    from estara.realestate import dograh_bridge
     from .test_realestate import stock
 
     o = await workspace()
@@ -74,8 +73,6 @@ async def test_dograh_bridge_buyer_to_site_visit(workspace, monkeypatch):
 
 
 async def test_dograh_bridge_cannot_access_another_workspace(workspace, monkeypatch):
-    from estara.realestate import dograh_bridge
-
     first = await workspace()
     second = await workspace()
     secret = "tenant-boundary-test-secret-" + "q" * 32

@@ -37,14 +37,12 @@ def test_dograh_bridge_requires_bearer_token():
     assert error.value.status == 401
 
 
-async def test_dograh_bridge_buyer_to_site_visit(workspace, slot, monkeypatch):
-    from estara.platform.config import settings as real_settings
+async def test_dograh_bridge_buyer_to_site_visit(workspace, monkeypatch):
     from estara.realestate import dograh_bridge
     from .test_realestate import stock
 
     o = await workspace()
     await stock(o)
-    await slot(o)
     secret = "integration-test-secret-" + "z" * 32
     monkeypatch.setattr(dograh_bridge, "settings", lambda: SimpleNamespace(dograh_bridge_secret=SecretStr(secret)))
     token = dograh_bridge.issue_token(str(o.ws), int(datetime.now(UTC).timestamp()) + 3600)

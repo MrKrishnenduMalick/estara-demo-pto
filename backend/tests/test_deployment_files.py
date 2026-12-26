@@ -6,7 +6,7 @@ import pytest
 import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-FILES = ["render.yaml", "deploy/render.demo.yaml"]
+FILES = ["render.yaml", "deploy/render.production.yaml", "deploy/render.demo.yaml"]
 
 
 @pytest.mark.parametrize("name", FILES)
@@ -16,6 +16,14 @@ def test_exactly_four_services_with_health_checks(name):
     assert len(d["services"]) == 4 and set(s) == {"web", "api", "voice", "worker"} and "databases" not in d
     assert all(s[k]["healthCheckPath"] for k in ("web", "api", "voice")) and s["voice"]["maxShutdownDelaySeconds"] == 300 and s["worker"]["type"] == "worker"
     assert s["api"]["preDeployCommand"] == "alembic upgrade head" and all(x["plan"] != "free" for x in d["services"])
+
+
+def test_dograh_bridge_secret_is_configured_only_on_the_api():
+    d = yaml.safe_load((ROOT / "render.yaml").read_text())
+    services = {service["name"]: service for service in d["services"]}
+    keys = {name: {item["key"] for item in service.get("envVars", [])} for name, service in services.items()}
+    assert "DOGRAH_BRIDGE_SECRET" in keys["estara-api"]
+    assert all("DOGRAH_BRIDGE_SECRET" not in keys[name] for name in ("estara-voice", "estara-worker", "estara-web"))
 
 
 @pytest.mark.parametrize("name", FILES)

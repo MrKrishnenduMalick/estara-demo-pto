@@ -203,9 +203,29 @@ async def test_supabase_sign_in(http, monkeypatch):
 
 def test_production_refuses_unsafe_settings():
     from estara.platform.config import Settings
-    good = {"environment": "production", "master_keys": "m" * 40, "session_secret": "s" * 40, "auth_provider": "supabase", "supabase_url": "https://p.supabase.co", "public_api_url": "https://api.example.com"}
+    good = {
+        "environment": "production",
+        "master_keys": "m" * 40,
+        "session_secret": "s" * 40,
+        "auth_provider": "supabase",
+        "supabase_url": "https://p.supabase.co",
+        "public_api_url": "https://api.example.com",
+        "public_voice_url": "https://voice.example.com",
+        "public_web_url": "https://app.example.com",
+        "cors_origins": "https://app.example.com",
+    }
     Settings(**good)
-    for k, v in (("master_keys", "short"), ("session_secret", ""), ("auth_provider", "local"), ("supabase_url", ""), ("public_api_url", "http://x")):
+    for k, v in (
+        ("master_keys", "short"),
+        ("session_secret", ""),
+        ("auth_provider", "local"),
+        ("supabase_url", ""),
+        ("public_api_url", "http://x"),
+        ("public_voice_url", "http://voice.example.com"),
+        ("public_web_url", "http://app.example.com"),
+        ("cors_origins", "*"),
+        ("cors_origins", "https://app.example.com,http://localhost:3000"),
+    ):
         with pytest.raises(ValueError):
             Settings(**{**good, k: v})
 

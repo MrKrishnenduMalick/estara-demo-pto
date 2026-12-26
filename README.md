@@ -21,6 +21,14 @@ Version 1 answers calls. It does not place them.
 | `deploy/` | Demo Blueprint, setup, packaging and key-rotation scripts |
 | `docs/` | Product, architecture, database, deployment, security, compliance, ownership, demo and test documents |
 
+## Current demo direction: local Dograh
+
+The current voice-demo direction is **self-hosted Dograh on the operator's Windows laptop with Docker Desktop; no VPS is required**. Dograh/RapidX runs as the local voice stack, while this repository provides ESTARA's property, lead, sales, and claim-validation capabilities. The older Pipecat runtime and Render blueprints are retained as legacy/reference paths and are not the selected local demo deployment.
+
+Use [docs/DOGRAH_LOCAL_DEMO.md](docs/DOGRAH_LOCAL_DEMO.md) for the local setup boundary, provider pipeline, ESTARA sales-tool contract, conversion metrics, and acceptance gates. Use the upstream [RapidX Voice Agent Stack](https://github.com/toprmrproducer/rapidx-voice-agent-stack) repository as the source of truth for Dograh's current Docker Compose commands and ports. Do not copy secrets into this repository.
+
+The local browser voice demo does not need a public endpoint. Real inbound phone calls are a separate test and require a secure public HTTPS/WSS route (for example, a temporary tunnel) plus a configured carrier. Do not describe phone calling as working until a real external call passes the acceptance checks.
+
 ## Run it on your computer
 
 You need Python 3.12, Node 22, PostgreSQL 16 with `pgvector`, and optionally Tesseract for scanned documents.

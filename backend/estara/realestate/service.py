@@ -225,12 +225,20 @@ async def _take(t: Tx, unit_id: Any, starts_at: datetime) -> tuple[dict[str, Any
 
 
 async def request_visit(t: Tx, actor: str, contact_id: Any, lead_id: Any, unit_id: Any, starts_at: datetime) -> dict[str, Any]:
-    u, s = await _take(t, unit_id, starts_at)
+    # Lock and validate the slot first, but check idempotency before capacity.
+    # A retry for the same buyer must return its existing request even when that
+    # request consumed the final available place.
+    u, p = await place(t, unit_id)
+    s = await t.one("select * from re_visit_slots where place_id=%(p)s and starts_at=%(s)s for update", p=p, s=starts_at)
+    if not s or s["closed"] or starts_at <= datetime.now(UTC):
+        raise Problem(409, "There is no visit at that time")
     if u["availability"] not in ("available", "held"):
         raise Problem(409, "This property is no longer available")
     dup = await t.one(f"select m.* from re_site_visits v join meetings m on m.id=v.meeting_id and m.status in {HOLDING} where m.contact_id=%(c)s and v.slot_id=%(s)s", c=contact_id, s=s["id"])
     if dup:
         return dup
+    if (await t.val(f"select free from ({SLOTS} where s.id=%(i)s) x", i=s["id"])) <= 0:
+        raise Problem(409, "That time has just filled up")
     m = await crm.request_meeting(t, actor, contact_id=contact_id, lead_id=lead_id, title=f"Site visit: {u['title']}", starts_at=s["starts_at"], minutes=60, kind="site_visit", host_id=await t.val("select owner_id from leads where id=%(l)s", l=lead_id) if lead_id else None, location=u["address"] or ", ".join(x for x in (u["project"], u["locality"], u["city"]) if x))
     await t.insert("re_site_visits", meeting_id=m["id"], unit_id=unit_id, slot_id=s["id"])
     if lead_id:

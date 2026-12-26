@@ -102,3 +102,26 @@ def test_dograh_bridge_rejects_malformed_tokens(monkeypatch, token):
     with pytest.raises(Problem) as error:
         dograh_bridge._workspace("Bearer " + token)
     assert error.value.status == 401
+
+async def test_dograh_bridge_requires_timezone_for_visit_requests(workspace, monkeypatch):
+    o = await workspace()
+    secret = "visit-timezone-test-secret-" + "t" * 32
+    monkeypatch.setattr(
+        dograh_bridge,
+        "settings",
+        lambda: SimpleNamespace(dograh_bridge_secret=SecretStr(secret)),
+    )
+    token = dograh_bridge.issue_token(
+        str(o.ws), int(datetime.now(UTC).timestamp()) + 3600
+    )
+    headers = {"authorization": "Bearer " + token}
+    with pytest.raises(Problem) as error:
+        await dograh_bridge.request_site_visit(
+            dograh_bridge.VisitRequestIn(
+                lead_id="12345678-1234-5678-1234-567812345678",
+                property_code="A1",
+                starts_at=datetime(2030, 1, 1, 10, 0),
+            ),
+            authorization=headers["authorization"],
+        )
+    assert error.value.status == 422

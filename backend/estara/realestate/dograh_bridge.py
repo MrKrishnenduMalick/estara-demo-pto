@@ -6,6 +6,7 @@ workspace id is inside the signed token, never trusted from a request body.
 from __future__ import annotations
 
 import base64
+import binascii
 import hashlib
 import hmac
 import json
@@ -20,7 +21,6 @@ from ..crm import service as crm
 from ..platform.config import settings
 from ..platform.db import tx
 from ..platform.errors import Problem
-from ..platform.security import sha
 from . import service as realestate
 from .agent import facts
 
@@ -58,7 +58,7 @@ def _workspace(authorization: str | None) -> uuid.UUID:
         if int(expiry) <= int(datetime.now(UTC).timestamp()):
             raise ValueError("expired")
         return wid
-    except (ValueError, TypeError, UnicodeDecodeError):
+    except (ValueError, TypeError, UnicodeDecodeError, binascii.Error):
         raise Problem(401, "The Dograh token is invalid or expired") from None
 
 
@@ -203,5 +203,5 @@ async def request_site_visit(b: VisitRequestIn, authorization: str | None = Head
         lead = await _lead(t, b.lead_id)
         unit = await realestate.unit(t, b.property_code)
         meeting = await realestate.request_visit(t, "dograh", lead["contact_id"], lead["id"], unit["id"], b.starts_at)
-        await crm.activity(t, lead["contact_id"], "visit.requested", f"Site visit requested for {unit['title']}", actor="dograh", lead_id=lead["id"], detail={"meeting_id": str(meeting["id"])})
+        await crm.activity(t, lead["contact_id"], "visit.requested", f"Site visit requested for {unit['title']}", actor="dograh", lead_id=lead["id"], meeting_id=str(meeting["id"]))
         return {"requested": True, "meeting_id": str(meeting["id"]), "property": unit["title"], "starts_at": meeting["starts_at"].isoformat(), "status": "waiting_for_team_confirmation", "message": "The request is recorded. The team must confirm it."}

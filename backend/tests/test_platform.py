@@ -181,9 +181,11 @@ async def test_supabase_sign_in(http, monkeypatch):
         if b"wrong" in r.content:
             return httpx.Response(400, json={"error_description": "Invalid login credentials"})
         if r.url.path.endswith("/user"):
-            if r.headers.get("authorization", "").endswith("confirmed-token"):
+            bearer = r.headers.get("authorization", "").removeprefix("Bearer ")
+            subject = jwt.decode(bearer, secret, algorithms=["HS256"], audience="authenticated")["sub"]
+            if subject == "s2":
                 return httpx.Response(200, json={"id": "s2", "email": "boss@x.example.com", "email_confirmed_at": "2026-01-01T00:00:00Z", "factors": [{"id": "f1", "status": "verified"}]})
-            if r.headers.get("authorization", "").endswith("unconfirmed-token"):
+            if subject == "s3":
                 return httpx.Response(200, json={"id": "s3", "email": "boss@x.example.com", "email_confirmed_at": None})
             return httpx.Response(200, json={"id": "s1", "email": "supa@x.example.com", "email_confirmed_at": None, "factors": [{"id": "f1", "status": "verified"}]})
         return httpx.Response(200, json={"access_token": tok("supa@x.example.com", "s1"), "refresh_token": "r"})

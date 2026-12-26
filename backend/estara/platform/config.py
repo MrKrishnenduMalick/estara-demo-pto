@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000"
     trusted_proxy_hops: int = 1  # proxies in front of the API that append to X-Forwarded-For
     web_proxy_secret: SecretStr = SecretStr("")  # lets our own web server say which visitor it is calling for
+    dograh_bridge_secret: SecretStr = SecretStr("")  # signs short-lived, workspace-scoped Dograh tool tokens
     platform_admin_emails: str = ""
     allow_signup: bool = True
     upload_max_mb: int = 20
@@ -45,7 +46,7 @@ class Settings(BaseSettings):
                     "DATABASE_URL must contain only a PostgreSQL URI starting with "
                     "postgresql:// or postgres://. Do not include DATABASE_URL= or quotes."
                 )
-            for f in ("master_keys", "session_secret"):
+            for f in ("master_keys", "session_secret", "dograh_bridge_secret"):
                 if len(getattr(self, f).get_secret_value()) < 32:
                     raise ValueError(f"{f.upper()} must be set (32+ characters) in production")
             if self.auth_provider == "local" and not self.allow_local_auth_in_production:

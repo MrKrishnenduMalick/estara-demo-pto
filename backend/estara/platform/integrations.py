@@ -42,7 +42,7 @@ async def _deepgram(s: dict[str, Any], c: dict[str, Any]) -> str:
 
 async def _rumik(s: dict[str, Any], c: dict[str, Any]) -> str:
     async with httpx.AsyncClient(timeout=15, transport=TRANSPORT) as http:
-        r = await http.post(f"{(c.get('gateway_url') or 'https://silk-api.rumik.ai').rstrip('/')}/v1/tts/ws-connect", json={"text": "init", "model": c.get("model") or "muga"}, headers={"Authorization": f"Bearer {s['api_key']}"})
+        r = await http.post(f"{(c.get('gateway_url') or 'https://silk-api.rumik.ai').rstrip('/')}/v1/tts/ws-connect", json={"text": "init", "model": c.get("model") or "mulberry"}, headers={"Authorization": f"Bearer {s['api_key']}"})
     if r.status_code != 200 or "ws_url" not in r.json():
         raise Problem(502, f"HTTP {r.status_code}: {r.text[:200]}")
     return "HTTP 200, a speech session was issued"

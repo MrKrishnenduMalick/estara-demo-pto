@@ -40,7 +40,7 @@ def test_every_setting_is_in_the_example_file():
 def test_nothing_of_the_old_product_or_vercel_is_left():
     skip = {"node_modules", ".next", "__pycache__", ".venv", "data", ".ruff_cache", ".pytest_cache", ".import_linter_cache"}
     old = re.compile("voice" + "os|ver" + "cel|live" + "kit|do" + "grah", re.I)
-    allowed = {"backend/migrations", "docs", "backend/tests", "backend/estara/realestate/dograh_bridge.py", "backend/scripts/create_dograh_bridge_token.py", "backend/estara/platform/config.py", "backend/estara/modules.py", "README.md"}  # migrations and the explicitly selected Dograh bridge are intentional
+    allowed = {"backend/migrations", "docs", "backend/tests", "backend/estara/realestate/dograh_bridge.py", "backend/scripts/create_dograh_bridge_token.py", "backend/estara/platform/config.py", "backend/estara/modules.py", "README.md", ".env.example"}  # migrations, bridge configuration, and the explicitly selected integration are intentional
     found = [str(f.relative_to(ROOT)) for f in ROOT.rglob("*") if f.is_file() and not skip & set(f.relative_to(ROOT).parts) and f.suffix in {".py", ".ts", ".tsx", ".mjs", ".md", ".yaml", ".sh", ".toml", ".css", ".example", ".json", ".js", ".ini"}
              and not any(str(f.relative_to(ROOT)).startswith(a) for a in allowed) and f.name != "package-lock.json" and old.search(f.read_text(encoding="utf-8"))]
     assert not found

@@ -184,13 +184,13 @@ async def test_supabase_sign_in(http, monkeypatch):
             bearer = r.headers.get("authorization", "").removeprefix("Bearer ")
             subject = jwt.decode(bearer, secret, algorithms=["HS256"], audience="authenticated")["sub"]
             if subject == "s2":
-                return httpx.Response(200, json={"id": "s2", "email": "boss@x.example.com", "email_confirmed_at": "2026-01-01T00:00:00Z", "factors": [{"id": "f1", "status": "verified"}]})
+                return httpx.Response(200, json={"id": "s2", "email": "chief@x.example.com", "email_confirmed_at": "2026-01-01T00:00:00Z", "factors": [{"id": "f1", "status": "verified"}]})
             if subject == "s3":
                 return httpx.Response(200, json={"id": "s3", "email": "boss@x.example.com", "email_confirmed_at": None})
             return httpx.Response(200, json={"id": "s1", "email": "supa@x.example.com", "email_confirmed_at": None, "factors": [{"id": "f1", "status": "verified"}]})
         return httpx.Response(200, json={"access_token": tok("supa@x.example.com", "s1"), "refresh_token": "r"})
     monkeypatch.setattr(auth, "TRANSPORT", httpx.MockTransport(supa))
-    for k, v in {"auth_provider": "supabase", "supabase_url": "https://p.supabase.co", "supabase_jwt_secret": SecretStr(secret), "platform_admin_emails": "boss@x.example.com"}.items():
+    for k, v in {"auth_provider": "supabase", "supabase_url": "https://p.supabase.co", "supabase_jwt_secret": SecretStr(secret), "platform_admin_emails": "boss@x.example.com,chief@x.example.com"}.items():
         monkeypatch.setattr(s, k, v)
     r = await http.post("/v1/auth/login", json={"email": "supa@x.example.com", "password": "pw"}, headers={"x-forwarded-for": "3.3.3.3"})
     h = {"authorization": "Bearer " + r.json()["access_token"]}
@@ -206,7 +206,7 @@ async def test_supabase_sign_in(http, monkeypatch):
     r = await http.get("/v1/auth/me", headers={"authorization": "Bearer " + forged})
     assert r.json()["is_platform_admin"] is False
     # The trusted Supabase Auth user record confirms the allowlisted address.
-    confirmed = jwt.encode({"sub": "s2", "email": "boss@x.example.com", "aud": "authenticated", "exp": time.time() + 600, "aal": "aal1", "user_metadata": {"full_name": "Supa", "email_verified": False}}, secret, "HS256")
+    confirmed = jwt.encode({"sub": "s2", "email": "chief@x.example.com", "aud": "authenticated", "exp": time.time() + 600, "aal": "aal1", "user_metadata": {"full_name": "Supa", "email_verified": False}}, secret, "HS256")
     r = await http.get("/v1/auth/me", headers={"authorization": "Bearer " + confirmed})
     assert r.json()["is_platform_admin"] is True
     assert (await http.post("/v1/auth/recover", json={"email": "supa@x.example.com"})).status_code == 200

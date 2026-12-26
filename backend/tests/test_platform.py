@@ -135,6 +135,14 @@ async def test_support_access_needs_the_workspace_and_is_read_only(workspace, ro
     await o.post("/v1/support-access", {"email": root.email, "reason": "Checking a failed import"})
     await root.get("/v1/r/contacts")
     await root.post("/v1/contacts", {"full_name": "x", "phone": "9830033333"}, 403)
+    # Workspace revocation and expiry both close the support session immediately.
+    async with tx(o.ws) as t:
+        await t.run("update support_access set revoked_at=now()")
+    await root.get("/v1/r/contacts", 403)
+    await o.post("/v1/support-access", {"email": root.email, "reason": "Checking expiry enforcement"})
+    async with tx(o.ws) as t:
+        await t.run("update support_access set expires_at=now()-interval '1 minute' where revoked_at is null")
+    await root.get("/v1/r/contacts", 403)
     await o.get("/v1/platform/workspaces", 403)
 
 

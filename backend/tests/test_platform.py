@@ -181,7 +181,11 @@ async def test_supabase_sign_in(http, monkeypatch):
         if b"wrong" in r.content:
             return httpx.Response(400, json={"error_description": "Invalid login credentials"})
         if r.url.path.endswith("/user"):
-            return httpx.Response(200, json={"factors": [{"id": "f1", "status": "verified"}]})
+            if r.headers.get("authorization", "").endswith("confirmed-token"):
+                return httpx.Response(200, json={"id": "s2", "email": "boss@x.example.com", "email_confirmed_at": "2026-01-01T00:00:00Z", "factors": [{"id": "f1", "status": "verified"}]})
+            if r.headers.get("authorization", "").endswith("unconfirmed-token"):
+                return httpx.Response(200, json={"id": "s3", "email": "boss@x.example.com", "email_confirmed_at": None})
+            return httpx.Response(200, json={"id": "s1", "email": "supa@x.example.com", "email_confirmed_at": None, "factors": [{"id": "f1", "status": "verified"}]})
         return httpx.Response(200, json={"access_token": tok("supa@x.example.com", "s1"), "refresh_token": "r"})
     monkeypatch.setattr(auth, "TRANSPORT", httpx.MockTransport(supa))
     for k, v in {"auth_provider": "supabase", "supabase_url": "https://p.supabase.co", "supabase_jwt_secret": SecretStr(secret), "platform_admin_emails": "boss@x.example.com"}.items():
@@ -195,9 +199,14 @@ async def test_supabase_sign_in(http, monkeypatch):
     assert (await http.get("/v1/auth/mfa/../admin/users", headers=h)).status_code == 404
     for bad in (tok("supa@x.example.com", "s1", exp=-10), tok("supa@x.example.com", "s1", key="x" * 32), tok("supa@x.example.com", "someone-else")):
         assert (await http.get("/v1/auth/me", headers={"authorization": f"Bearer {bad}"})).status_code == 401
-    for verified in (False, True):
-        r = await http.get("/v1/auth/me", headers={"authorization": "Bearer " + tok("boss@x.example.com", "s2", verified)})
-        assert r.json()["is_platform_admin"] is verified
+    # A forged, user-editable email_verified flag must not grant platform admin.
+    forged = jwt.encode({"sub": "s3", "email": "boss@x.example.com", "aud": "authenticated", "exp": time.time() + 600, "aal": "aal1", "user_metadata": {"full_name": "Supa", "email_verified": True}}, secret, "HS256")
+    r = await http.get("/v1/auth/me", headers={"authorization": "Bearer " + forged})
+    assert r.json()["is_platform_admin"] is False
+    # The trusted Supabase Auth user record confirms the allowlisted address.
+    confirmed = jwt.encode({"sub": "s2", "email": "boss@x.example.com", "aud": "authenticated", "exp": time.time() + 600, "aal": "aal1", "user_metadata": {"full_name": "Supa", "email_verified": False}}, secret, "HS256")
+    r = await http.get("/v1/auth/me", headers={"authorization": "Bearer " + confirmed})
+    assert r.json()["is_platform_admin"] is True
     assert (await http.post("/v1/auth/recover", json={"email": "supa@x.example.com"})).status_code == 200
 
 

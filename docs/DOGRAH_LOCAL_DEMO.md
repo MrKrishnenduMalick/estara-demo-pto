@@ -17,14 +17,23 @@ Do not copy secrets, recordings, customer data, or provider credentials from the
 
 ## Local-only operating mode
 
-1. Confirm Docker Desktop is running and the laptop has enough free memory.
-2. Clone or update the RapidX repository alongside this repository. Do not overwrite local changes.
-3. Read its current README, one-shot instructions, Rumik overlay instructions, troubleshooting guide, and pricing notes before running its Docker Compose commands. The upstream repository is the source of truth for Dograh's current service names, ports, health checks, and startup command; do not hard-code guessed ports or an outdated Compose file here.
-4. Start the upstream Dograh stack in its documented local mode.
-5. Start the bundled RapidX Voice Studio using the upstream documented local command. The current master prompt describes a Node 20 container and local Studio port 8787; verify the checked-out upstream files before relying on that port.
-6. Open the local Studio and Dograh builder using the URLs printed by their running services.
-7. Configure Deepgram, Groq, and Rumik in the intended credential store. Never put real keys in tracked files or issue comments.
-8. Validate a browser conversation before attempting PSTN telephony.
+1. Confirm Docker Desktop is running. Dograh's current local prerequisites list Windows 10/11 with WSL2, 8 GB system RAM, 10 GB free disk, and at least 4 GB allocated to Docker. On an 8 GB laptop, close memory-heavy applications and monitor Docker/Windows memory pressure; the minimum is not a performance guarantee.
+2. Create a separate working folder for Dograh. Do not put Dograh's generated `.env`, database volumes, or recordings inside this Git repository.
+3. In PowerShell, download the official Windows compose file and starter script, then run it:
+
+   ```powershell
+   Invoke-WebRequest -OutFile docker-compose.yaml https://raw.githubusercontent.com/dograh-hq/dograh/main/docker-compose.yaml
+   Invoke-WebRequest -OutFile start_docker.ps1 https://raw.githubusercontent.com/dograh-hq/dograh/main/scripts/start_docker.ps1
+   $env:ENABLE_TELEMETRY = 'false'
+   .\\start_docker.ps1
+   ```
+
+   Follow the script's confirmation prompt. The documented local UI is `http://localhost:3010`; first startup may take a few minutes. Official instructions: https://github.com/dograh-hq/dograh/blob/main/docs/deployment/docker.mdx
+4. Important security note: the current official local starter script starts the `tunnel` Compose profile by default, which creates a public `*.trycloudflare.com` quick tunnel to the API, and signup is enabled initially. For a local-only browser demo, inspect the printed Compose command and running containers, and do not share the tunnel URL. Close signup after creating the admin account using the documented `ENABLE_SIGNUP=false` setting. Do not expose a local service publicly unless required for a separately approved phone test.
+5. The upstream RapidX repository's main deployment scripts are primarily VPS-oriented. Its README is not a substitute for Dograh's official local startup instructions. Use the upstream RapidX repo for the Rumik overlay and Studio only after checking its current scripts/docs; do not run its VPS deployment script in this local-only plan.
+6. The RapidX Voice Studio is a separate interface from the ESTARA dashboard. Start it only if needed for the voice demo, using the upstream documented command; do not assume it is already integrated with this repository's frontend.
+7. Configure Deepgram, Groq, and Rumik in Dograh/RapidX's supported credential path. Never put real keys in tracked files or issue comments.
+8. Validate a real browser conversation before attempting PSTN telephony.
 
 The local browser demo must work without a public URL. Real inbound PSTN calls are a separate gate: a carrier needs a publicly reachable HTTPS/WSS endpoint. In local mode, use a secure tunnel only when the operator explicitly chooses to test a real phone call. A tunnel is not a VPS, but it does expose a local service and must be treated as a security boundary.
 
@@ -51,7 +60,9 @@ Dograh owns audio transport, turn orchestration, workflow execution, and voice p
 - staff-controlled visit confirmation;
 - consent, opt-out, and audit history.
 
-Connect Dograh to ESTARA through a documented, authenticated server-side tool/API bridge. Do not let the LLM query the database directly or accept a workspace ID as authority from caller-controlled input. Resolve tenant/workspace scope from a signed server-side session or credential. Make write tools idempotent.
+**Integration status: not yet implemented in this repository.** The existing ESTARA API/runtime is not automatically connected to Dograh just because both services run locally. The old Pipecat voice entrypoint remains in the codebase until a Dograh adapter is implemented and verified. Do not remove it or claim it has been replaced yet.
+
+Connect Dograh to ESTARA through a documented, authenticated server-side tool/API bridge. Do not let the LLM query the database directly or accept a workspace ID as authority from caller-controlled input. Resolve tenant/workspace scope from a signed server-side session or credential. Make write tools idempotent. Build and test this bridge before treating Dograh as the active ESTARA voice runtime.
 
 Minimum business tools exposed to the Dograh workflow:
 
@@ -105,6 +116,8 @@ Primary target metric:
 Keep confirmed and completed visits separate from requests. Exclude spam, internal tests, and duplicates using documented rules; show disqualified enquiries separately rather than silently removing them. The 80% target must be evaluated on real conversations with a meaningful sample, not synthetic tests alone.
 
 ## Demo acceptance gates
+
+The repository currently contains the ESTARA CRM/sales runtime and a legacy Pipecat voice implementation. The Dograh deployment instructions below are a local runbook and integration contract, not proof that the Dograh-to-ESTARA tool bridge or the live providers are already connected.
 
 ### Local voice
 

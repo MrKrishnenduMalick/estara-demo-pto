@@ -23,9 +23,9 @@ Version 1 answers calls. It does not place them.
 
 ## Current demo direction: local Dograh
 
-The selected demo direction is **self-hosted Dograh on the operator's Windows laptop with Docker Desktop; no VPS is required**. This repository contains ESTARA's property, lead, sales, and claim-validation capabilities. The existing Pipecat runtime remains in the codebase for now: the Dograh-to-ESTARA authenticated tool bridge has not yet been implemented or live-tested, so Dograh must not yet be described as the active ESTARA runtime. The old Render blueprints are reference deployment files, not the selected local demo deployment.
+The selected demo direction is **self-hosted Dograh on the operator's Windows laptop with Docker Desktop; no VPS is required**. This repository contains ESTARA's property, lead, sales, and claim-validation capabilities. The authenticated Dograh-to-ESTARA tool bridge is implemented in the ESTARA API, but it has not yet been executed against the Dograh instance or live-tested. The existing Pipecat runtime remains in the codebase and is not yet removed or replaced. The old Render blueprints are reference deployment files, not the selected local demo deployment.
 
-Use [docs/DOGRAH_LOCAL_DEMO.md](docs/DOGRAH_LOCAL_DEMO.md) for the local setup boundary, provider pipeline, ESTARA sales-tool contract, conversion metrics, and acceptance gates. Use the upstream [RapidX Voice Agent Stack](https://github.com/toprmrproducer/rapidx-voice-agent-stack) repository as the source of truth for Dograh's current Docker Compose commands and ports. Do not copy secrets into this repository.
+Use [docs/DOGRAH_ESTARA_INTEGRATION.md](docs/DOGRAH_ESTARA_INTEGRATION.md) for the four HTTP tools, token setup, workflow instructions, and verification checklist. Use the upstream [RapidX Voice Agent Stack](https://github.com/toprmrproducer/rapidx-voice-agent-stack) repository as the source of truth for Dograh's current Docker Compose commands and ports. Do not copy secrets into this repository.
 
 The local browser voice demo does not need a public endpoint. Real inbound phone calls are a separate test and require a secure public HTTPS/WSS route (for example, a temporary tunnel) plus a configured carrier. Do not describe phone calling as working until a real external call passes the acceptance checks.
 

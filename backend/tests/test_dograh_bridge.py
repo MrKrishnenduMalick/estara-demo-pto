@@ -71,3 +71,24 @@ async def test_dograh_bridge_buyer_to_site_visit(workspace, monkeypatch):
     }, headers=headers)
     assert requested["requested"] is True
     assert requested["status"] == "waiting_for_team_confirmation"
+
+
+async def test_dograh_bridge_cannot_access_another_workspace(workspace, monkeypatch):
+    from estara.realestate import dograh_bridge
+
+    first = await workspace()
+    second = await workspace()
+    secret = "tenant-boundary-test-secret-" + "q" * 32
+    monkeypatch.setattr(dograh_bridge, "settings", lambda: SimpleNamespace(dograh_bridge_secret=SecretStr(secret)))
+    first_token = dograh_bridge.issue_token(str(first.ws), int(datetime.now(UTC).timestamp()) + 3600)
+    second_token = dograh_bridge.issue_token(str(second.ws), int(datetime.now(UTC).timestamp()) + 3600)
+    a = await first.post("/v1/integrations/dograh/buyer-enquiries", {
+        "name": "Workspace A Buyer", "phone": "+919833000091", "city": "Kolkata"
+    }, headers={"authorization": "Bearer " + first_token})
+    b = await second.post("/v1/integrations/dograh/buyer-enquiries", {
+        "name": "Workspace B Buyer", "phone": "+919833000092", "city": "Kolkata"
+    }, headers={"authorization": "Bearer " + second_token})
+    assert a["lead_id"] != b["lead_id"]
+    await first.post("/v1/integrations/dograh/properties/search", {
+        "lead_id": b["lead_id"]
+    }, status=404, headers={"authorization": "Bearer " + first_token})

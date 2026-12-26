@@ -137,14 +137,13 @@ async def create_buyer(b: BuyerIn, authorization: str | None = Header(None)) -> 
             await t.update("contacts", contact["id"], language=b.language[:20])
         lead, created = await crm.capture_lead(t, contact, "inbound_call", actor="dograh")
         req = await realestate.requirement(t, lead["id"])
-        changes: dict[str, Any] = {
-            "listing": b.listing,
-            "cities": [b.city.strip()] if b.city.strip() else [],
-            "localities": [x.strip() for x in b.localities if x.strip()][:10],
-            "property_types": [realestate.ptype(x) for x in b.property_types][:8],
-            "budget_type": b.budget_type,
-            "budget_currency": w["currency"],
-        }
+        changes: dict[str, Any] = {"listing": b.listing, "budget_type": b.budget_type, "budget_currency": w["currency"]}
+        if b.city.strip():
+            changes["cities"] = [b.city.strip()]
+        if b.localities:
+            changes["localities"] = [x.strip() for x in b.localities if x.strip()][:10]
+        if b.property_types:
+            changes["property_types"] = [realestate.ptype(x) for x in b.property_types][:8]
         for key in ("bedrooms", "budget", "stretch_pct", "ready_to_move", "purpose", "timeline_months"):
             value = getattr(b, key)
             if value is not None:
@@ -170,6 +169,8 @@ async def search_properties(b: SearchIn, authorization: str | None = Header(None
             req["bedrooms"] = b.bedrooms
         if b.property_type:
             req["property_types"] = [realestate.ptype(b.property_type)]
+        if not (req.get("cities") or req.get("localities") or req.get("budget") or req.get("bedrooms") is not None or req.get("property_types")):
+            raise Problem(422, "Save at least a city, locality, budget, bedrooms or property type before searching")
         match = await realestate.match(t, req, limit=b.limit, exclude=await realestate.rejected(t, lead["id"]))
         chosen = match["exact"] or match["near"]
         for item in match["exact"]:

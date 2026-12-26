@@ -5,10 +5,14 @@ on:
     branches: [main]
     paths:
       - "frontend/**"
+      - "backend/**"
+      - "e2e.sh"
       - ".github/workflows/frontend.yml"
   pull_request:
     paths:
       - "frontend/**"
+      - "backend/**"
+      - "e2e.sh"
       - ".github/workflows/frontend.yml"
   workflow_dispatch:
 

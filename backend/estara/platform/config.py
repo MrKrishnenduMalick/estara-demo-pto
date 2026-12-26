@@ -51,8 +51,13 @@ class Settings(BaseSettings):
                     raise ValueError(f"{f.upper()} must be set (32+ characters) in production")
             if self.auth_provider == "local" and not self.allow_local_auth_in_production:
                 raise ValueError("AUTH_PROVIDER=supabase is required in production")
-            if self.auth_provider == "supabase" and not self.supabase_url:
-                raise ValueError("SUPABASE_URL is required when AUTH_PROVIDER=supabase")
+            if self.auth_provider == "supabase":
+                if not self.supabase_url:
+                    raise ValueError("SUPABASE_URL is required when AUTH_PROVIDER=supabase")
+                if not self.supabase_anon_key.get_secret_value():
+                    raise ValueError("SUPABASE_ANON_KEY is required when AUTH_PROVIDER=supabase")
+                if not self.supabase_service_key.get_secret_value():
+                    raise ValueError("SUPABASE_SERVICE_KEY is required for production storage")
             for name in ("public_api_url", "public_voice_url", "public_web_url"):
                 value = getattr(self, name).strip()
                 if not value.startswith("https://"):

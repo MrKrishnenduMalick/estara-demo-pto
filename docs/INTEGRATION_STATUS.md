@@ -12,7 +12,7 @@
 
 | Service | Implemented | Mock-tested | Contract-tested | Live-tested | Not verified |
 | --- | --- | --- | --- | --- | --- |
-| Pipecat 1.15.0 | yes | yes: whole calls over real sockets | runs here itself | runs here itself | | 
+| Pipecat 1.15.0 | yes | yes: whole calls over real sockets | runs here itself | runs here itself | |
 | Browser microphone and speaker | yes: `getUserMedia`, AudioWorklet, single-use WebSocket stream and `RawAudio` serializer | yes: browser-call pipeline test with provider stand-ins | protocol tested in the whole-call test | no | Real browser, microphone permissions, network quality and actual provider credentials |
 | Deepgram | yes | yes: words, turn ends, interruption | yes | no | Accuracy with your callers, above all Bengali |
 | Rumik Silk | yes | yes: session, speech, cancel, refusal | yes | no | Voice quality, real delay, **your plan's true call limit** |
@@ -23,7 +23,7 @@
 | VoBiz | yes | yes: answer, audio, hold, status, transfer | answer, audio, status, transfer | no | **The hold message.** No published VoBiz page for `<Wait>` and `<Redirect>` was found, so it follows the Plivo format VoBiz resembles. Also transfer on a real line |
 | Twilio, Plivo, Telnyx, Vonage, custom gateway | yes | audio both ways | yes: signatures, transfer, hold, hang up | no | Hold message and transfer on a real line |
 | Exotel | yes | yes: a call through its fixed address | yes | no | Callers wait in silence, because Exotel has no hold step |
-| Dograh HTTP API bridge | yes: tenant-bound bearer auth, buyer capture, inventory search, visit lookup/request | tests authored; not executed in this environment | yes: endpoint and credential format checked against Dograh HTTP API docs | no | Dograh tools must be created/attached in the Dograh instance; end-to-end calls and timeout behavior |
+| Dograh HTTP API bridge | yes: tenant-bound bearer auth, buyer capture, inventory search, visit lookup/request | yes: backend tests run in GitHub Actions against ephemeral PostgreSQL 16 | yes: endpoint and credential format checked against Dograh HTTP API docs | no | Dograh tools must be created/attached in the Dograh instance; end-to-end calls and timeout behavior |
 | WhatsApp Cloud API | yes | yes: templates, replies, STOP, delivery reports | yes | no | Meta's approval of your templates |
 | Email (SMTP) | yes | yes: send, refusal, unsubscribe | yes | no | |
 | SMS (Twilio, US and Australia) | yes | yes: send, country check, STOP | yes | no | Sender registration in each country |
@@ -46,7 +46,6 @@
 | SMS | Carrier registration in the US; sender registration in Australia |
 | Phone numbers | The telephone company, with the client's papers |
 
-
 ## Dograh ↔ ESTARA
 
-See [DOGRAH_ESTARA_INTEGRATION.md](DOGRAH_ESTARA_INTEGRATION.md) for the four HTTP tools, request fields, workflow prompts and deployment checklist. The API bridge is committed. Backend tests, including the Dograh tenant-boundary and buyer-to-visit tests, run in GitHub Actions against an ephemeral PostgreSQL 16 service; this is automated database integration testing, not a live provider test. The local Dograh workflow has not been configured from this repository. Do not treat the integration as production-ready until the current CI suite passes, Dograh tools are configured, and a real test call completes.
+See [DOGRAH_ESTARA_INTEGRATION.md](DOGRAH_ESTARA_INTEGRATION.md) for the four HTTP tools, request fields, workflow prompts and deployment checklist. The API bridge is committed. Its automated backend tests passed in GitHub Actions against ephemeral PostgreSQL 16; this verifies the tested API/database behavior and tenant-boundary cases, not a live Dograh connection. The local Dograh workflow has not been configured from this repository. Do not treat the integration as production-ready until Dograh tools are configured and a real test call completes.

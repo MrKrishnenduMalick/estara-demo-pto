@@ -35,3 +35,41 @@ def test_dograh_bridge_requires_bearer_token():
     with pytest.raises(Problem) as error:
         dograh_bridge._workspace(None)
     assert error.value.status == 401
+
+
+async def test_dograh_bridge_buyer_to_site_visit(workspace, slot, monkeypatch):
+    from estara.platform.config import settings as real_settings
+    from estara.realestate import dograh_bridge
+    from .test_realestate import stock
+
+    o = await workspace()
+    await stock(o)
+    await slot(o)
+    secret = "integration-test-secret-" + "z" * 32
+    monkeypatch.setattr(dograh_bridge, "settings", lambda: SimpleNamespace(dograh_bridge_secret=SecretStr(secret)))
+    token = dograh_bridge.issue_token(str(o.ws), int(datetime.now(UTC).timestamp()) + 3600)
+    headers = {"authorization": "Bearer " + token}
+
+    created = await o.post("/v1/integrations/dograh/buyer-enquiries", {
+        "name": "Dograh Buyer", "phone": "+919833000099", "language": "bn",
+        "listing": "sale", "city": "Kolkata", "localities": ["New Town"],
+        "property_types": ["apartment"], "bedrooms": 3, "budget": 9000000
+    }, headers=headers)
+    assert created["requirements_saved"] is True
+
+    found = await o.post("/v1/integrations/dograh/properties/search", {
+        "lead_id": created["lead_id"]
+    }, headers=headers)
+    assert found["matches"]
+    assert found["matches"][0]["id"] == "A1"
+
+    times = await o.post("/v1/integrations/dograh/visit-times", {
+        "lead_id": created["lead_id"], "property_code": "A1"
+    }, headers=headers)
+    assert times["times"]
+    requested = await o.post("/v1/integrations/dograh/site-visit-requests", {
+        "lead_id": created["lead_id"], "property_code": "A1",
+        "starts_at": times["times"][0]["starts_at"]
+    }, headers=headers)
+    assert requested["requested"] is True
+    assert requested["status"] == "waiting_for_team_confirmation"

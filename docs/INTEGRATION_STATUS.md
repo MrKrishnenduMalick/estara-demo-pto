@@ -49,4 +49,4 @@
 
 ## Dograh ↔ ESTARA
 
-See [DOGRAH_ESTARA_INTEGRATION.md](DOGRAH_ESTARA_INTEGRATION.md) for the four HTTP tools, request fields, workflow prompts and deployment checklist. The API bridge is committed. The local Dograh workflow has not been configured from this repository, and the backend test suite has not yet been executed against a live PostgreSQL test database. Do not treat the integration as production-ready until the tenant-boundary and buyer-to-visit tests pass and a real test call completes.
+See [DOGRAH_ESTARA_INTEGRATION.md](DOGRAH_ESTARA_INTEGRATION.md) for the four HTTP tools, request fields, workflow prompts and deployment checklist. The API bridge is committed. Backend tests, including the Dograh tenant-boundary and buyer-to-visit tests, run in GitHub Actions against an ephemeral PostgreSQL 16 service; this is automated database integration testing, not a live provider test. The local Dograh workflow has not been configured from this repository. Do not treat the integration as production-ready until the current CI suite passes, Dograh tools are configured, and a real test call completes.

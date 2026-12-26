@@ -231,9 +231,14 @@ async def grant_support(b: SupportIn, c: WS) -> dict[str, Any]:
     c.need("settings.manage")
     async with c.tx() as t:
         u = await t.one("select id,is_platform_admin,email from app_user_by_email(%(e)s)", e=b.email)
-        # The authenticated user's admin flag already includes the trusted
-        # email-confirmation check. Do not re-grant access from the raw allowlist.
-        if not u or not u["is_platform_admin"]:
+        # In Supabase mode, only an explicit persisted platform-admin flag is
+        # sufficient here: allowlist membership alone does not prove the target
+        # account's trusted email-confirmation state. Local auth has no separate
+        # email-confirmation provider, so its password-authenticated allowlisted
+        # account remains a valid support account.
+        admins = {e.strip().lower() for e in settings().platform_admin_emails.split(",") if e.strip()}
+        local_allowlisted = settings().auth_provider == "local" and b.email.strip().lower() in admins
+        if not u or not (u["is_platform_admin"] or local_allowlisted):
             raise Problem(404, "That is not a platform support account")
         await t.insert("support_access", admin_user_id=u["id"], reason=b.reason, expires_at=datetime.now(UTC) + timedelta(hours=b.hours))
         await c.audit(t, "support.grant", reason=b.reason, hours=b.hours)

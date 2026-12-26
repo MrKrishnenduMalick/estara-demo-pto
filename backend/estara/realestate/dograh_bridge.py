@@ -45,13 +45,21 @@ def _workspace(authorization: str | None) -> uuid.UUID:
     if not authorization or not authorization.startswith("Bearer "):
         raise Problem(401, "A Dograh bearer token is required")
     token = authorization[7:].strip()
+    if not token or len(token) > 512:
+        raise Problem(401, "The Dograh token is invalid or expired")
     try:
         payload, supplied = token.split(".", 1)
-        expected = hmac.new(_secret(), payload.encode(), hashlib.sha256).digest()
-        actual = base64.urlsafe_b64decode(supplied + "=" * (-len(supplied) % 4))
+        if not payload or not supplied or "." in supplied:
+            raise ValueError("token format")
+        expected = hmac.new(_secret(), payload.encode("ascii"), hashlib.sha256).digest()
+        actual = base64.b64decode(
+            supplied + "=" * (-len(supplied) % 4), altchars=b"-_", validate=True
+        )
         if not hmac.compare_digest(expected, actual):
             raise ValueError("signature")
-        raw = base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)).decode()
+        raw = base64.b64decode(
+            payload + "=" * (-len(payload) % 4), altchars=b"-_", validate=True
+        ).decode("ascii")
         workspace, expiry = raw.rsplit(":", 1)
         wid = uuid.UUID(workspace)
         if int(expiry) <= int(datetime.now(UTC).timestamp()):

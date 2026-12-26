@@ -67,4 +67,4 @@ jobs:
       - name: Install Chromium for end-to-end tests
         run: npx playwright install --with-deps chromium
       - name: Full-stack browser journeys
-        run: SKIP_BUILD=1 ../e2e.sh
+        run: SKIP_BUILD=1 bash ../e2e.sh

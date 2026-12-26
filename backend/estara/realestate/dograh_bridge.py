@@ -9,7 +9,6 @@ import base64
 import binascii
 import hashlib
 import hmac
-import json
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -102,6 +101,13 @@ class VisitRequestIn(BaseModel):
     starts_at: datetime
 
 
+async def _unit(t: Any, code: str) -> dict[str, Any]:
+    row = await t.one(realestate.UNITS + " where lower(u.code)=lower(%(c)s)", c=code.strip())
+    if not row:
+        raise Problem(404, "Property not found. Search the current inventory first.")
+    return row
+
+
 async def _lead(t: Any, lead_id: uuid.UUID) -> dict[str, Any]:
     row = await t.one("select l.*, c.full_name, c.id contact_id from leads l join contacts c on c.id=l.contact_id where l.id=%(i)s and l.status in ('open','qualified')", i=lead_id)
     if not row:
@@ -186,8 +192,10 @@ async def visit_times(b: VisitTimesIn, authorization: str | None = Header(None))
     wid = _workspace(authorization)
     async with tx(wid) as t:
         await _lead(t, b.lead_id)
-        unit = await realestate.unit(t, b.property_code)
+        unit = await _unit(t, b.property_code)
         after = b.day
+        if after and after.tzinfo is None:
+            raise Problem(422, "day must include a timezone offset")
         slots = await realestate.open_slots(t, unit["id"], after=after)
         return {"property": unit["title"], "times": [
             {"starts_at": s["starts_at"].isoformat(), "available_places": s["free"]}

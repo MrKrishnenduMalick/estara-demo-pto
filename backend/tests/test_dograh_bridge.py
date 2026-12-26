@@ -89,3 +89,16 @@ async def test_dograh_bridge_cannot_access_another_workspace(workspace, monkeypa
     await first.post("/v1/integrations/dograh/properties/search", {
         "lead_id": b["lead_id"]
     }, status=404, headers={"authorization": "Bearer " + first_token})
+
+@pytest.mark.parametrize("token", ["x.y!", "....", "a.b.c", "A" * 513 + ".sig"])
+def test_dograh_bridge_rejects_malformed_tokens(monkeypatch, token):
+    monkeypatch.setattr(
+        dograh_bridge,
+        "settings",
+        lambda: SimpleNamespace(
+            dograh_bridge_secret=SecretStr("malformed-token-test-" + "m" * 32)
+        ),
+    )
+    with pytest.raises(Problem) as error:
+        dograh_bridge._workspace("Bearer " + token)
+    assert error.value.status == 401

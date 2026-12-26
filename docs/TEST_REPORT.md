@@ -4,8 +4,8 @@
 
 | Workflow | Result |
 | --- | --- |
-| Backend CI (commit `70c5d40`) | Passed: 288 tests passed, 3 skipped; Ruff and import-boundary checks passed |
-| Frontend CI (commit `8721dc8`) | Passed: route type generation, TypeScript, ESLint, unit tests, production build, and full-stack browser journeys |
+| Backend CI (commit `5d560be`, run [52003148098](https://github.com/MrKrishnenduMalick/estara-demo-pto/actions/runs/52003148098)) | Passed: 291 tests passed, 3 skipped; Ruff and import-boundary checks passed |
+| Frontend CI (commit `5d560be`, run [52003148102](https://github.com/MrKrishnenduMalick/estara-demo-pto/actions/runs/52003148102)) | Passed: route type generation, TypeScript, ESLint, unit tests, production build, and full-stack browser journeys |
 | Browser journeys | Passed in GitHub Actions against the ephemeral PostgreSQL-backed test environment |
 
 These are automated CI results. They do not establish live-provider, production deployment, real telephony, or real-user acceptance. The dated measurements and detailed test snapshot below remain the 24 December 2026 report; they are not newly repeated performance measurements.

@@ -12,7 +12,6 @@ from aiohttp import web
 
 from estara.platform.db import tx
 from estara.voice.pipeline import latest_voice_integrations
-
 from .test_ai import tool_results
 from .test_telephony import line, path
 

@@ -11,9 +11,23 @@ import websockets
 from aiohttp import web
 
 from estara.platform.db import tx
+from estara.voice.pipeline import latest_voice_integrations
 
 from .test_ai import tool_results
 from .test_telephony import line, path
+
+
+
+def test_voice_uses_newest_enabled_integration_per_provider():
+    rows = [
+        {"provider": "deepgram", "api_key": "new-deepgram"},
+        {"provider": "rumik", "api_key": "new-rumik"},
+        {"provider": "deepgram", "api_key": "old-deepgram"},
+        {"provider": "rumik", "api_key": "old-rumik"},
+    ]
+    selected = latest_voice_integrations(rows)
+    assert selected["deepgram"]["api_key"] == "new-deepgram"
+    assert selected["rumik"]["api_key"] == "new-rumik"
 
 TOLD = "I'm an AI assistant and this call is written down so the team can help you. Tell me if you don't want that."
 

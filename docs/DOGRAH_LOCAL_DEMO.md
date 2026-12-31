@@ -60,20 +60,20 @@ Dograh owns audio transport, turn orchestration, workflow execution, and voice p
 - staff-controlled visit confirmation;
 - consent, opt-out, and audit history.
 
-**Integration status: not yet implemented in this repository.** The existing ESTARA API/runtime is not automatically connected to Dograh just because both services run locally. The old Pipecat voice entrypoint remains in the codebase until a Dograh adapter is implemented and verified. Do not remove it or claim it has been replaced yet.
+**Integration status: the authenticated ESTARA HTTP API bridge is implemented in this repository and backend-tested, but it is not yet connected to a live Dograh instance.** The bridge exposes four tenant-scoped tools documented in [DOGRAH_ESTARA_INTEGRATION.md](DOGRAH_ESTARA_INTEGRATION.md): `capture_buyer_enquiry`, `search_estara_properties`, `get_estara_visit_times`, and `request_estara_site_visit`. A short-lived bearer token binds each Dograh deployment to one ESTARA workspace. The bridge has passed automated backend tests against an ephemeral PostgreSQL test database; this is not a live Dograh or provider test.
 
-Connect Dograh to ESTARA through a documented, authenticated server-side tool/API bridge. Do not let the LLM query the database directly or accept a workspace ID as authority from caller-controlled input. Resolve tenant/workspace scope from a signed server-side session or credential. Make write tools idempotent. Build and test this bridge before treating Dograh as the active ESTARA voice runtime.
+The legacy Pipecat voice entrypoint remains in the codebase and is used by the separate ESTARA browser-call implementation. It has not been removed or replaced by Dograh. Do not describe the Dograh workflow as the active ESTARA voice runtime until the Dograh tools are configured and a real end-to-end call is verified.
 
-Minimum business tools exposed to the Dograh workflow:
+Dograh must call ESTARA only through the documented authenticated server-side API bridge. Do not let the LLM query the database directly or accept a workspace ID as authority from caller-controlled input. Resolve tenant/workspace scope from the signed bearer credential. Follow the bridge's request and timeout contracts; never fabricate a successful write when a tool fails.
 
-1. `capture_buyer_requirement`: save only facts the buyer actually stated; retain unknown fields as unknown.
-2. `search_properties`: return a small set of verified inventory matches with fit reasons and mismatches.
-3. `get_property_details`: return only recorded property facts and their source.
-4. `request_site_visit`: create a request, not a confirmed appointment.
-5. `request_human_callback` / `handover_to_person`: create a trackable handoff.
-6. `record_contact_preference` and `record_opt_out`: enforce the buyer's communication choices.
+Implemented Dograh business tools:
 
-If an integration endpoint or authentication contract is not implemented and tested, mark that capability as pending; do not simulate success or claim the Dograh workflow is connected.
+1. `capture_buyer_enquiry`: save buyer contact details and stated property requirements.
+2. `search_estara_properties`: return available inventory matches with fit reasons and mismatches.
+3. `get_estara_visit_times`: return current available visit times for a matched property.
+4. `request_estara_site_visit`: create a pending request after the buyer chooses an exact returned time; staff must confirm it.
+
+Human callback/handover and contact-preference/opt-out workflows must not be claimed as Dograh bridge tools unless separately implemented and verified.
 
 ## Sales-agent behavior: conversion without pressure
 

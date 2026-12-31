@@ -16,6 +16,7 @@ from estara.voice.pipeline import latest_voice_integrations
 from .test_ai import tool_results
 from .test_telephony import line, path
 
+
 def test_voice_uses_newest_enabled_integration_per_provider():
     rows = [
         {"provider": "deepgram", "api_key": "new-deepgram"},

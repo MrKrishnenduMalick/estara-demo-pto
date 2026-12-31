@@ -157,3 +157,18 @@ async def test_other_providers_audio_goes_both_ways(name):
             back = await s.deserialize(json.dumps({"event": "media", "stream_id": "s", "media": {"payload": payload, "track": "inbound"}})) or None
             if back: break
     assert isinstance(back, InputAudioRawFrame) and any(back.audio)
+
+async def test_browser_call_works_without_a_phone_number(workspace):
+    """Browser calling uses the browser audio stream, not a purchased telephone number."""
+    o = await workspace()
+    await o.post("/v1/integrations", {"provider": "deepgram", "secrets": {"api_key": "deepgram-test-key"}})
+    await o.post("/v1/integrations", {"provider": "rumik", "secrets": {"api_key": "rumik-test-key"}, "config": {"model": "mulberry"}})
+    a = await o.post("/v1/r/agents", {"name": "Riya", "first_message": "Hello"})
+
+    result = await o.post(f"/v1/agents/{a['id']}/web-call", {})
+
+    assert result["call_id"]
+    assert result["url"].startswith("ws://")
+    assert result["sample_rate"] == 16000
+    assert (await o.get("/v1/r/phone-numbers"))["total"] == 0
+

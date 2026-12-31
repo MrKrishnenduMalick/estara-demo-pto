@@ -42,7 +42,7 @@ def issue_token(workspace_id: str, expires_at: int) -> str:
 
 
 def _workspace(authorization: str | None) -> uuid.UUID:
-    if not authorization or not authorization.startswith("Bearer "):
+    if not authorization or authorization[:7].lower() != "bearer ":
         raise Problem(401, "A Dograh bearer token is required")
     token = authorization[7:].strip()
     if not token or len(token) > 512:

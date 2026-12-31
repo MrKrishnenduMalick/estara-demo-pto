@@ -37,6 +37,13 @@ def test_dograh_bridge_requires_bearer_token():
     assert error.value.status == 401
 
 
+def test_dograh_bridge_accepts_case_insensitive_bearer_scheme(monkeypatch):
+    monkeypatch.setattr(dograh_bridge, "settings", lambda: SimpleNamespace(dograh_bridge_secret=SecretStr("test-bridge-secret-" + "x" * 32)))
+    workspace = "12345678-1234-5678-1234-567812345678"
+    token = dograh_bridge.issue_token(workspace, int((datetime.now(UTC) + timedelta(minutes=5)).timestamp()))
+    assert str(dograh_bridge._workspace("bEaReR " + token)) == workspace
+
+
 async def test_dograh_bridge_buyer_to_site_visit(workspace, monkeypatch):
     from .test_realestate import stock
 

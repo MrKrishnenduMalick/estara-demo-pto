@@ -18,8 +18,6 @@ from .test_telephony import line, path
 
 
 def test_voice_uses_newest_enabled_integration_per_provider():
-    from estara.voice.pipeline import latest_voice_integrations
-
     rows = [
         {"provider": "deepgram", "api_key": "new-deepgram"},
         {"provider": "rumik", "api_key": "new-rumik"},

@@ -61,6 +61,14 @@ from ..telephony import service as tel
 from ..telephony.providers import Provider
 
 log = logging.getLogger("estara.voice")
+
+
+def latest_voice_integrations(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Choose the newest enabled integration per provider from newest-first rows."""
+    selected: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        selected.setdefault(row["provider"], row)
+    return selected
 WAIT = {"en": "One moment, let me check.", "hi": "एक मिनट, देख लेती हूँ।", "hinglish": "Ek minute, dekh leti hoon.", "bn": "এক মিনিট, দেখে নিচ্ছি।"}
 THERE = {"en": "Hello, are you still there?", "hi": "हैलो, क्या आप सुन पा रहे हैं?", "hinglish": "Hello, aap sun pa rahe hain?", "bn": "হ্যালো, আপনি কি শুনতে পাচ্ছেন?"}
 BYE = {"en": "I can't hear you, so I'll end the call here. Please call again whenever you like.", "hi": "आपकी आवाज़ नहीं आ रही, इसलिए अभी कॉल रखती हूँ। जब चाहें, फिर कॉल कीजिए।", "hinglish": "Aapki awaaz nahi aa rahi, isliye abhi call rakhti hoon. Jab chahein phir call kijiye.", "bn": "আপনার কথা শোনা যাচ্ছে না, তাই এখন কলটা রাখছি। যখন ইচ্ছে আবার কল করবেন।"}
@@ -344,7 +352,9 @@ class LiveCall:
     async def run(self, websocket: Any, serializer: Any, rate: int) -> None:
         async with tx(self.ws) as t:
             self.agent = await t.get("agents", self.row["agent_id"]) or {}
-            keys = {i["provider"]: (await security.unseal(t, i["secrets_enc"]), i["config"]) for i in await t.all("select * from integrations where provider in ('deepgram','rumik') and status<>'disabled' order by created_at desc")}
+            rows = await t.all("select * from integrations where provider in ('deepgram','rumik') and status<>'disabled' order by created_at desc, id desc")
+            latest = latest_voice_integrations(rows)
+            keys = {provider: (await security.unseal(t, row["secrets_enc"]), row["config"]) for provider, row in latest.items()}
             conv = await t.get("conversations", self.row["conversation_id"]) if self.row["conversation_id"] else None
             lead = await t.val("select id from leads where contact_id=%(c)s and status in ('open','qualified') order by created_at desc limit 1", c=self.row["contact_id"])
             known = self.row["contact_id"] and await t.val("select full_name from contacts where id=%(i)s", i=self.row["contact_id"])
